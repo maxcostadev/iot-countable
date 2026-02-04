@@ -1,0 +1,71 @@
+name: CI - Build and Test
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Cache PlatformIO
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.platformio
+          .pio
+        key: ${{ runner.os }}-pio-${{ hashFiles('**/platformio.ini') }}
+        
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        
+    - name: Install PlatformIO
+      run: |
+        pip install platformio
+        pio --version
+        
+    - name: Build firmware
+      run: pio run
+      
+    - name: Run tests
+      run: pio test -e native
+      
+    - name: Upload firmware artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: firmware
+        path: .pio/build/esp32dev/firmware.bin
+        
+  test-api:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+      
+    - name: Start Mock API
+      run: |
+        cd test/mock-api
+        node server.js &
+        sleep 2
+        
+    - name: Test API endpoints
+      run: |
+        # Health check
+        curl -f http://localhost:3000/health
+        
+        # Test POST count
+        curl -X POST http://localhost:3000/api/count \
+          -H "Content-Type: application/json" \
+          -d '{"device_id":"TEST","count":1,"timestamp":123456}'
+          
+        # Verify count received
+        curl http://localhost:3000/api/status

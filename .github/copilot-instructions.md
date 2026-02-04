@@ -1,5 +1,48 @@
 # Copilot Instructions - IoT Zipline Passenger Counter
 
+## 📋 Documentation Standards
+
+**IMPORTANT: Where to Document**
+
+This project follows strict documentation placement rules:
+
+### For Agent/Developer Reference (Internal Documentation):
+**Location:** `.github/copilot-instructions.md` or `.github/AGENTS.md`
+
+**What goes here:**
+- ✅ Business rules and constraints
+- ✅ Code standards and conventions
+- ✅ API endpoints reference with examples
+- ✅ Testing protocols and procedures
+- ✅ Development workflows
+- ✅ Deployment procedures
+- ✅ Simulators and virtual environment guides
+- ✅ Internal technical decisions
+- ✅ Agent-specific guidelines
+
+**Files:**
+- `copilot-instructions.md` → Business rules, code standards, API reference
+- `AGENTS.md` → Workflows, testing, deployment, simulators
+
+### For User Reference (External Documentation):
+**Location:** `README.md`
+
+**What goes here:**
+- ✅ Project overview and features
+- ✅ Hardware setup and wiring
+- ✅ Installation instructions
+- ✅ Configuration guide
+- ✅ How to use (dashboard, API)
+- ✅ Troubleshooting (user-facing issues)
+- ✅ Quick start guide
+- ✅ User-facing resources
+
+**Rule of Thumb:**
+- If **you (agent)** need to know → `.github/` files
+- If **user** needs to know → `README.md`
+
+---
+
 ## Project Overview
 
 This is an ESP32-based IoT passenger counting system for ziplines using:

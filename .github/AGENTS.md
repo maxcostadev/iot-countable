@@ -564,3 +564,255 @@ Maintain in this repository:
 **These workflows ensure consistent, high-quality development and reliable deployments.**
 
 For questions or workflow improvements, update this document and copilot-instructions.md as needed.
+
+---
+
+## 🎮 Simuladores e Ambiente Virtualizado
+
+### Visão Geral
+
+Antes de fazer deploy no hardware físico, valide todo o sistema em ambiente virtualizado. Três opções de simulação disponíveis.
+
+### Opção 1: Full Docker Simulator (RECOMENDADO)
+
+**Mais Fácil - Setup em 30 segundos**
+
+```bash
+./scripts/run-full-simulator.sh
+```
+
+**O que faz:**
+- Simula hardware ESP32 enviando contagens a cada 5s
+- Dashboard web em http://localhost:8080
+- Mock API recebendo e armazenando dados
+- Atualização em tempo real
+- **NÃO requer compilação de firmware**
+
+**Use quando:**
+- Testar rapidamente dashboard e API
+- Validar integração frontend/backend
+- CI/CD automatizado
+- Demonstrações rápidas
+
+**Componentes:**
+```
+docker-compose.sim.yml:
+  - api-server: Mock API (Node.js)
+  - hardware-sim: Simulador de contagens
+  - dashboard: Interface web (nginx)
+```
+
+**Comandos úteis:**
+```bash
+# Ver logs do hardware simulado
+docker-compose -f docker-compose.sim.yml logs -f hardware-sim
+
+# Ver contagens recebidas
+curl http://localhost:3000/api/status
+
+# Parar simulação
+docker-compose -f docker-compose.sim.yml down
+```
+
+### Opção 2: Wokwi Web Simulator
+
+**Mais Realista - Firmware real com interface visual**
+
+```bash
+./scripts/run-web-simulator.sh
+```
+
+**O que faz:**
+- Simula ESP32 completo com firmware compilado
+- Interface visual: botões, LEDs, componentes
+- Serial monitor em tempo real
+- Clique em botão verde = simula passageiro detectado
+- Dashboard em http://localhost:8080
+
+**Use quando:**
+- Debug detalhado com serial monitor
+- Validar firmware antes de gravar no hardware
+- Demonstrações visuais interativas
+- Testar lógica de debouncing
+- Verificar comportamento de LEDs
+
+**Interação:**
+1. Veja logs no Serial Monitor
+2. Clique no **botão verde** para simular passageiro
+3. LEDs acendem (Status=vermelho, Network=verde, Count=azul)
+4. Dashboard atualiza em tempo real
+5. API Mock recebe dados
+
+**Requisitos:**
+- Node.js instalado
+- Wokwi CLI: `npm install -g wokwi-cli`
+- Firmware compilado: `pio run`
+
+### Opção 3: QEMU Emulator (Avançado)
+
+**Mais Próximo do Hardware - Emulação completa**
+
+```bash
+./scripts/run-simulator.sh
+```
+
+**O que faz:**
+- Emula ESP32 real via QEMU
+- Roda binário do firmware
+- Rede virtual (tap0)
+- Dashboard em http://192.168.7.100
+
+**Use quando:**
+- Validação pré-produção
+- Testar networking complexo
+- Depuração de baixo nível
+
+**Requisitos:**
+- QEMU instalado: `sudo apt-get install qemu-system-misc`
+- Permissões sudo (para configurar rede virtual)
+
+### Comparação
+
+| Recurso | Full Docker | Wokwi | QEMU |
+|---------|-------------|-------|------|
+| **Tempo Setup** | 30s | 2min | 5min |
+| **Realismo** | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ |
+| **Dashboard** | ✅ | ✅ | ✅ |
+| **Interface Visual** | ❌ | ✅ | ❌ |
+| **Firmware Real** | ❌ | ✅ | ✅ |
+| **Requer Build** | ❌ | ✅ | ✅ |
+| **Requer Sudo** | ❌ | ❌ | ✅ |
+| **Interativo** | ❌ | ✅ | ❌ |
+
+### Workflow de Validação com Simuladores
+
+**Antes de fazer deploy no hardware:**
+
+1. **Desenvolvimento Inicial**: Use **Full Docker**
+   - Teste rápido de mudanças
+   - Valide API e dashboard
+   - Verifique integração
+
+2. **Validação Intermediária**: Use **Wokwi**
+   - Compile firmware
+   - Teste com serial monitor
+   - Valide lógica de sensores
+   - Debug de issues
+
+3. **Validação Final**: Use **QEMU** (opcional)
+   - Teste completo pré-deploy
+   - Valide networking
+   - Stress test
+
+4. **Deploy no Hardware**: ESP32 físico
+   - Upload via `pio run --target upload`
+   - Monitor com `pio device monitor`
+
+### Testes Automatizados com Simuladores
+
+**GitHub Actions** (já configurado em `.github/workflows/ci-test.yml`):
+
+```yaml
+- Build firmware
+- Run unit tests (native)
+- Start Mock API
+- Test API endpoints
+- Upload firmware artifact
+```
+
+**Testes Locais:**
+
+```bash
+# Testes unitários
+docker-compose run --rm firmware-test pio test -e native
+
+# Build do firmware
+docker-compose run --rm firmware-build pio run
+
+# Simulação completa
+./scripts/test-environment.sh
+```
+
+### Checklist de Validação Virtual
+
+Antes de gravar no ESP32:
+
+- [ ] ✅ Firmware compila sem warnings
+- [ ] ✅ Testes unitários (9) passando
+- [ ] ✅ Dashboard carrega e atualiza
+- [ ] ✅ API recebe contagens corretamente
+- [ ] ✅ LEDs indicadores funcionam (Wokwi)
+- [ ] ✅ Serial logs sem erros críticos
+- [ ] ✅ Debounce funcionando (300ms)
+- [ ] ✅ Cache respeitando limites (1000)
+- [ ] ✅ Filtragem por data operacional
+- [ ] ✅ GPS parsing correto (se aplicável)
+
+### Troubleshooting Simuladores
+
+**Full Docker não inicia:**
+```bash
+# Verificar Docker
+docker --version
+docker-compose --version
+
+# Limpar ambiente
+docker-compose -f docker-compose.sim.yml down -v
+```
+
+**Wokwi falha ao compilar:**
+```bash
+# Reinstalar Wokwi CLI
+npm install -g wokwi-cli --force
+
+# Verificar firmware
+ls -lh .pio/build/esp32dev/firmware.elf
+pio run -v
+```
+
+**QEMU não conecta:**
+```bash
+# Verificar interface tap0
+ip addr show tap0
+
+# Recriar interface
+sudo ip link delete tap0
+./scripts/run-simulator.sh
+```
+
+**Dashboard não atualiza:**
+```bash
+# Verificar API
+curl http://localhost:3000/health
+
+# Ver logs
+docker-compose -f docker-compose.sim.yml logs api-server
+
+# Verificar porta
+netstat -tulpn | grep 3000
+```
+
+### Arquivos de Simulação
+
+```
+iot-countable/
+├── scripts/
+│   ├── run-full-simulator.sh      # Docker completo
+│   ├── run-web-simulator.sh       # Wokwi visual
+│   ├── run-simulator.sh           # QEMU emulador
+│   ├── test-environment.sh        # Testes automatizados
+│   └── simulate-hardware.sh       # Simular sensor IR
+├── test/
+│   ├── mock-api/                  # Mock API Server
+│   │   ├── server.js
+│   │   └── package.json
+│   └── test_dataManager/          # Testes unitários
+│       └── test_main.cpp
+├── diagram.json                   # Wokwi diagram
+├── wokwi.toml                     # Wokwi config
+└── docker-compose.sim.yml         # Docker simulator
+```
+
+---
+
+**Use simuladores para validar 100% do sistema antes de queimar no hardware físico!**

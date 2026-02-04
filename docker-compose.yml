@@ -1,0 +1,38 @@
+version: '3.8'
+
+services:
+  # Build e testes do firmware
+  firmware-build:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/workspace
+      - platformio-cache:/root/.platformio
+    command: pio run
+    
+  # Testes unitários
+  firmware-test:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/workspace
+      - platformio-cache:/root/.platformio
+    command: pio test -e native
+    
+  # API Mock Server (simula backend)
+  api-mock:
+    image: node:18-alpine
+    working_dir: /app
+    volumes:
+      - ./test/mock-api:/app
+    ports:
+      - "3000:3000"
+    command: node server.js
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+
+volumes:
+  platformio-cache:

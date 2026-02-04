@@ -1,0 +1,12 @@
+{
+  "name": "iot-counter-mock-api",
+  "version": "1.0.0",
+  "description": "Mock API Server for ESP32 testing",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": ["mock", "api", "esp32", "test"],
+  "author": "",
+  "license": "MIT"
+}

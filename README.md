@@ -15,6 +15,7 @@ Sistema completo de contagem automática de passageiros para tirolesas usando ES
 - [Diagrama de Conexão](#-diagrama-de-conexão)
 - [Instalação](#-instalação)
 - [Configuração](#-configuração)
+- [Ambiente de Testes Virtualizado](#-ambiente-de-testes-virtualizado)
 - [Recursos Disponíveis](#-recursos-disponíveis)
 - [Como Usar](#-como-usar)
 - [API REST](#-api-rest)
@@ -250,6 +251,79 @@ pio run --target upload
 # Monitor serial (verificar logs)
 pio device monitor
 ```
+
+## 🧪 Ambiente de Testes Virtualizado
+
+Antes de fazer o upload para o hardware físico, você pode testar todo o firmware em um ambiente virtualizado. Isso permite validar a lógica de negócio, testar integração com API e simular comportamento de sensores sem precisar do ESP32.
+
+### Opção 1: Simulador Completo (Docker) - **Recomendado**
+
+Executa firmware compilado, API mock e dashboard web integrados:
+
+```bash
+# Executar ambiente completo
+./scripts/run-full-simulator.sh
+
+# Acesse o dashboard em:
+# http://localhost:8080
+
+# API mock disponível em:
+# http://localhost:3000
+```
+
+**O que está incluído:**
+- ✅ Build automatizado do firmware
+- ✅ Servidor API mock (recebe dados do ESP32)
+- ✅ Dashboard web com gráficos em tempo real
+- ✅ Simulação de hardware (IR sensor via script)
+- ✅ Rede virtualizada entre componentes
+
+### Opção 2: Simulador Visual (Wokwi) - **Para testes rápidos**
+
+Interface visual interativa com ESP32 virtual:
+
+```bash
+# Executar simulador web
+./scripts/run-web-simulator.sh
+
+# Abrirá automaticamente no navegador
+```
+
+**Recursos visuais:**
+- 🎛️ Botão físico simulando sensor IR
+- 💡 LEDs de status (azul, verde, vermelho)
+- 📟 Monitor serial integrado
+- ⚡ Execução em tempo real
+
+### Opção 3: Testes Unitários
+
+Valida componentes isoladamente sem hardware:
+
+```bash
+# Executar suite de testes
+docker-compose run --rm firmware-test pio test -e native
+
+# Ou use o script automatizado completo:
+./scripts/test-environment.sh
+```
+
+**Testes incluídos:**
+- ✓ Inicialização do DataManager
+- ✓ Contagem e cache
+- ✓ Filtros por data (dia/mês/ano)
+- ✓ Limites de cache (1000 itens)
+- ✓ Breakdown por hora do dia
+- ✓ Reset de dados
+
+### Por que usar ambiente virtualizado?
+
+1. **Velocidade**: Teste em segundos sem hardware
+2. **Depuração**: Logs detalhados e breakpoints
+3. **Integração contínua**: Automatize testes no CI/CD
+4. **Segurança**: Valide antes de queimar firmware
+5. **Reprodutibilidade**: Ambiente isolado e consistente
+
+**Próximo passo após testes:** Se tudo funcionar no simulador, faça upload para ESP32 físico com `pio run --target upload`.
 
 ## 🎯 Recursos Disponíveis
 
