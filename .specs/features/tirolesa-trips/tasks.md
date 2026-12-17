@@ -406,12 +406,12 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C24, C47, C48, C49 e C62
-- [ ] `1793898000` → `2026-11-05T14:00:00-03:00`; virada do dia em UTC
-- [ ] RTC com OSF 0 dá hora válida; OSF 1 e RTC ausente não dão, até o NTP
-- [ ] `rtcWriteDue` verdadeiro no primeiro NTP, falso até 3599999 ms depois, verdadeiro em 3600000 ms
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_clock`
-- [ ] Test count: ≥ 7 testes passam
+- [x] Testes nomeados nas Checks C24, C47, C48, C49 e C62
+- [x] `1793898000` → `2026-11-05T14:00:00-03:00`; virada do dia em UTC
+- [x] RTC com OSF 0 dá hora válida; OSF 1 e RTC ausente não dão, até o NTP
+- [x] `rtcWriteDue` verdadeiro no primeiro NTP, falso até 3599999 ms depois, verdadeiro em 3600000 ms
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_clock`
+- [x] Test count: ≥ 7 testes passam
 
 **Tests**: unit
 **Gate**: quick

@@ -353,7 +353,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | LORA-05 | P1: Enlace LoRa | Design | Implementing |
 | LORA-06 | P1: Enlace LoRa | Design | Pending |
 | STO-01 | P1: Payload durável | Design | Pending |
-| STO-02 | P1: Payload durável | Design | Pending |
+| STO-02 | P1: Payload durável | Design | Implementing |
 | STO-03 | P1: Payload durável | Design | Pending |
 | STO-04 | P1: Payload durável | Design | Pending |
 | STO-05 | P1: Payload durável | Design | Pending |
@@ -384,9 +384,9 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | CFG-11 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-12 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-13 | P1: Configurar a placa pelo portal | Design | Pending |
-| CLK-01 | P1: Hora certa na partida | Design | Pending |
-| CLK-02 | P1: Hora certa na partida | Design | Pending |
-| CLK-03 | P1: Hora certa na partida | Design | Pending |
+| CLK-01 | P1: Hora certa na partida | Design | Implementing |
+| CLK-02 | P1: Hora certa na partida | Design | Implementing |
+| CLK-03 | P1: Hora certa na partida | Design | Implementing |
 | PWR-01 | P1: Alimentar as placas | Design | Pending |
 | PWR-02 | P1: Alimentar as placas | Design | Pending |
 | PWR-03 | P1: Alimentar as placas | Design | Pending |
@@ -396,7 +396,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | EDGE-01 | Edge Cases | Design | Implementing |
 | EDGE-02 | Edge Cases | Design | Implementing |
 | EDGE-03 | Edge Cases | Design | Pending |
-| EDGE-04 | Edge Cases | Design | Pending |
+| EDGE-04 | Edge Cases | Design | Implementing |
 
 **Coverage:** 72 total, 72 mapped to tasks (mapeamento nas tasks em `tasks.md`, campo Requirement e `## Checks`)
 
