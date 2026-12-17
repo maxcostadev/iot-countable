@@ -760,8 +760,8 @@ T33
 
 **Done when**:
 
-- [ ] Nenhuma menção a SIM800L, 4G, painel web ou `pio run` na raiz como coisa atual
-- [ ] Os comandos documentados são os da linha `**Build**`
+- [x] Nenhuma menção a SIM800L, 4G, painel web ou `pio run` na raiz como coisa atual
+- [x] Os comandos documentados são os da linha `**Build**`
 
 **Tests**: none
 **Gate**: build
