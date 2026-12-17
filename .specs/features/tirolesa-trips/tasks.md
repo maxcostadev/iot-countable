@@ -429,9 +429,9 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C1–C6, C12, C19, C21, C23, C29 e C59
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
-- [ ] Test count: ≥ 13 testes passam
+- [x] Testes nomeados nas Checks C1–C6, C12, C19, C21, C23, C29 e C59
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
+- [x] Test count: ≥ 13 testes passam
 
 **Tests**: unit
 **Gate**: quick

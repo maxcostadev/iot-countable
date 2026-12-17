@@ -325,12 +325,12 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| DEP-01 | P1: Registrar o lançamento | Design | Pending |
-| DEP-02 | P1: Registrar o lançamento | Design | Pending |
-| DEP-03 | P1: Registrar o lançamento | Design | Pending |
-| DEP-04 | P1: Registrar o lançamento | Design | Pending |
-| DEP-05 | P1: Registrar o lançamento | Design | Pending |
-| DEP-06 | P1: Registrar o lançamento | Design | Pending |
+| DEP-01 | P1: Registrar o lançamento | Design | Implementing |
+| DEP-02 | P1: Registrar o lançamento | Design | Implementing |
+| DEP-03 | P1: Registrar o lançamento | Design | Implementing |
+| DEP-04 | P1: Registrar o lançamento | Design | Implementing |
+| DEP-05 | P1: Registrar o lançamento | Design | Implementing |
+| DEP-06 | P1: Registrar o lançamento | Design | Implementing |
 | BEAM-01 | P1: Ler o feixe | Design | Pending |
 | BEAM-02 | P1: Ler o feixe | Design | Implementing |
 | BEAM-03 | P1: Ler o feixe | Design | Implementing |
@@ -339,25 +339,25 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-03 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-04 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-05 | P1: Identificar os capacetes | Design | Implementing |
-| RFID-06 | P1: Identificar os capacetes | Design | Pending |
+| RFID-06 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-07 | P1: Identificar os capacetes | Design | Implementing |
 | ARR-01 | P1: Detectar a chegada | Design | Pending |
 | ARR-02 | P1: Detectar a chegada | Design | Pending |
 | ARR-03 | P1: Detectar a chegada | Design | Pending |
 | ARR-04 | P1: Detectar a chegada | Design | Pending |
 | ARR-05 | P1: Detectar a chegada | Design | Pending |
-| LORA-01 | P1: Enlace LoRa | Design | Pending |
+| LORA-01 | P1: Enlace LoRa | Design | Implementing |
 | LORA-02 | P1: Enlace LoRa | Design | Implementing |
-| LORA-03 | P1: Enlace LoRa | Design | Pending |
+| LORA-03 | P1: Enlace LoRa | Design | Implementing |
 | LORA-04 | P1: Enlace LoRa | Design | Pending |
 | LORA-05 | P1: Enlace LoRa | Design | Implementing |
 | LORA-06 | P1: Enlace LoRa | Design | Pending |
-| STO-01 | P1: Payload durável | Design | Pending |
+| STO-01 | P1: Payload durável | Design | Implementing |
 | STO-02 | P1: Payload durável | Design | Implementing |
 | STO-03 | P1: Payload durável | Design | Pending |
 | STO-04 | P1: Payload durável | Design | Pending |
 | STO-05 | P1: Payload durável | Design | Pending |
-| STO-06 | P1: Payload durável | Design | Pending |
+| STO-06 | P1: Payload durável | Design | Implementing |
 | SYNC-01 | P1: Sincronização | Design | Pending |
 | SYNC-02 | P1: Sincronização | Design | Pending |
 | SYNC-03 | P1: Sincronização | Design | Pending |
