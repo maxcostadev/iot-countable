@@ -235,10 +235,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C75
-- [ ] O 21º evento descarta o mais antigo
-- [ ] Test count: ≥ 2 testes passam
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_event_log`
+- [x] Testes nomeados nas Checks C75
+- [x] O 21º evento descarta o mais antigo
+- [x] Test count: ≥ 2 testes passam
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_event_log`
 
 **Tests**: unit
 **Gate**: quick
@@ -1004,7 +1004,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** B1 (T1–T6), HEAD addb3e4, em andamento
+**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, em andamento
 **Walked:** none
 
 ---
