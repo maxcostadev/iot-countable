@@ -277,10 +277,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C45, C46, C64, C74 e C76
-- [ ] SSID com `<` e `"` sai escapado; nenhuma senha aparece no HTML
-- [ ] Test count: ≥ 8 testes passam
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_portal`
+- [x] Testes nomeados nas Checks C45, C46, C64, C74 e C76
+- [x] SSID com `<` e `"` sai escapado; nenhuma senha aparece no HTML
+- [x] Test count: ≥ 8 testes passam
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_portal`
 
 **Tests**: unit
 **Gate**: quick
@@ -1003,7 +1003,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 
 ## Handoff
 
-**Settled mid-build:** none
+**Settled mid-build:** Dockerfile e docker-compose.yml da raiz: "pode apagar" (commit próprio, depois que o B2 voltar)
 **Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, em andamento
 **Walked:** none
 
