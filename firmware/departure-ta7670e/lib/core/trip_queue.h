@@ -10,6 +10,7 @@
 #include "departure_machine.h"
 #include "event_log.h"
 #include "file_store.h"
+#include "trip_clock.h"
 #include "trip_record.h"
 
 // Mutex usado em cada operação, nunca durante a rede (SYNC-10).
@@ -30,6 +31,10 @@ public:
     // Uma vez no boot, antes de qualquer outra chamada. false = sem sistema de arquivos.
     bool begin();
     bool push(const TripRecord& record);
+    // Regrava com epoch as viagens deste boot que entraram sem hora (STO-04), para sobreviverem
+    // ao desligamento. Barata sem pendências: chamar a cada volta do loop.
+    // Devolve quantas regravou; as que falham são tentadas de novo.
+    size_t persistEpochs(const TripClock& clock);
     // A viagem de menor seq. Arquivo ilegível vai para /dl/ e a fila segue.
     bool peekOldest(TripRecord* out);
     bool removeOldest();
@@ -51,6 +56,7 @@ private:
         ILock* lock_;
     };
 
+    bool write(const TripRecord& record);
     bool deadletterOldest();
 
     IFileStore& store_;
@@ -58,4 +64,6 @@ private:
     size_t maxTrips_;
     ILock* lock_;
     std::vector<uint32_t> seqs_;  // em ordem crescente
+    // Gravadas sem hora desde o boot; as de outro boot não têm como ser convertidas.
+    std::vector<uint32_t> unstamped_;
 };

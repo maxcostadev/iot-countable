@@ -35,6 +35,7 @@ bool TripQueue::begin() {
     std::vector<std::string> names;
     if (!store_.list("/q", &names)) return false;
     seqs_.clear();
+    unstamped_.clear();
     for (const std::string& name : names) {
         if (isTripFile(name)) {
             seqs_.push_back(static_cast<uint32_t>(strtoul(name.c_str(), nullptr, 10)));
@@ -48,6 +49,17 @@ bool TripQueue::begin() {
 
 bool TripQueue::push(const TripRecord& record) {
     Guard guard(lock_);
+    if (!write(record)) {
+        log_.log("storage: write failed");
+        return false;
+    }
+    auto at = std::lower_bound(seqs_.begin(), seqs_.end(), record.seq);
+    if (at == seqs_.end() || *at != record.seq) seqs_.insert(at, record.seq);
+    if (record.startEpoch == 0 || record.endEpoch == 0) unstamped_.push_back(record.seq);
+    return true;
+}
+
+bool TripQueue::write(const TripRecord& record) {
     char json[TRIP_JSON_MAX];
     const size_t len = toStored(record, json, sizeof(json));
     if (len == 0) return false;
@@ -56,12 +68,36 @@ bool TripQueue::push(const TripRecord& record) {
     const std::string tmp = target + ".tmp";
     if (!store_.write(tmp.c_str(), json, len) || !store_.rename(tmp.c_str(), target.c_str())) {
         store_.remove(tmp.c_str());
-        log_.log("storage: write failed");
         return false;
     }
-    auto at = std::lower_bound(seqs_.begin(), seqs_.end(), record.seq);
-    if (at == seqs_.end() || *at != record.seq) seqs_.insert(at, record.seq);
     return true;
+}
+
+size_t TripQueue::persistEpochs(const TripClock& clock) {
+    Guard guard(lock_);
+    if (!clock.hasTime()) return 0;
+    size_t written = 0;
+    std::vector<uint32_t> retry;
+    for (uint32_t seq : unstamped_) {
+        if (!std::binary_search(seqs_.begin(), seqs_.end(), seq)) continue;  // já saiu da fila
+        std::string json;
+        TripRecord record;
+        if (!store_.read(path("/q", seq).c_str(), &json) || !fromStored(json.c_str(), &record)) {
+            continue;  // peekOldest() trata o arquivo ilegível
+        }
+        const int64_t start = clock.toEpoch(record.startMs, record.bootId);
+        const int64_t end = clock.toEpoch(record.endMs, record.bootId);
+        if (start == 0 || end == 0) continue;  // outro boot
+        if (record.startEpoch == 0) record.startEpoch = start;
+        if (record.endEpoch == 0) record.endEpoch = end;
+        if (write(record)) {
+            ++written;
+        } else {
+            retry.push_back(seq);
+        }
+    }
+    unstamped_.swap(retry);
+    return written;
 }
 
 bool TripQueue::peekOldest(TripRecord* out) {

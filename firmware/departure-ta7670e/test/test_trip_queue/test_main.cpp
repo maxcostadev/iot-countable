@@ -167,6 +167,79 @@ void test_edge03_mount_failure_formats_once() {
     TEST_ASSERT_EQUAL_UINT(1, restarted.size());
 }
 
+// Recusa a troca de nome, como um desligamento entre gravar o .tmp e renomear.
+struct NoRenameStore : MemFileStore {
+    bool failRename = false;
+    bool rename(const char* from, const char* to) override {
+        return !failRename && MemFileStore::rename(from, to);
+    }
+};
+
+static TripRecord unstamped(uint32_t seq, uint32_t bootId) {
+    TripRecord r = record(seq);
+    r.bootId = bootId;
+    r.startMs = 100000;
+    r.endMs = 130000;
+    r.startEpoch = 0;
+    r.endEpoch = 0;
+    return r;
+}
+
+void test_sto04_persists_epochs_when_time_becomes_valid() {
+    const int64_t epoch = 1793898000;
+    NoRenameStore store;
+    EventLog log;
+    {
+        TripQueue queue(store, log, 100);
+        queue.begin();
+        TripClock clock(log, 7);
+        queue.push(unstamped(1, 7));  // viagem completa antes de haver hora
+        queue.push(unstamped(2, 6));  // millis de outro boot: não há como converter
+
+        const std::string before = store.files["/q/0000000001.json"];
+        TEST_ASSERT_EQUAL_UINT(0, queue.persistEpochs(clock));
+        TEST_ASSERT_EQUAL_STRING(before.c_str(), store.files["/q/0000000001.json"].c_str());
+
+        clock.fromNtp(epoch, 160000);
+        store.failRename = true;  // o registro antigo continua inteiro
+        TEST_ASSERT_EQUAL_UINT(0, queue.persistEpochs(clock));
+        TEST_ASSERT_EQUAL_STRING(before.c_str(), store.files["/q/0000000001.json"].c_str());
+        TEST_ASSERT_EQUAL_UINT(2, store.files.size());
+
+        store.failRename = false;
+        TEST_ASSERT_EQUAL_UINT(1, queue.persistEpochs(clock));
+        TEST_ASSERT_EQUAL_UINT(0, queue.persistEpochs(clock));  // uma vez só
+        // montada sem hora e gravada depois: entra na chamada seguinte
+        queue.push(unstamped(3, 7));
+        TEST_ASSERT_EQUAL_UINT(1, queue.persistEpochs(clock));
+        TEST_ASSERT_EQUAL_UINT(3, store.files.size());
+        TEST_ASSERT_EQUAL_UINT(3, queue.size());
+    }
+
+    // desligada antes de enviar
+    TripQueue restarted(store, log, 100);
+    restarted.begin();
+    const uint32_t seqs[] = {1, 2, 3};
+    const int64_t starts[] = {epoch - 60, 0, epoch - 60};
+    const int64_t ends[] = {epoch - 30, 0, epoch - 30};
+    for (int i = 0; i < 3; ++i) {
+        TripRecord got = {};
+        TEST_ASSERT_TRUE(restarted.peekOldest(&got));
+        TEST_ASSERT_EQUAL_UINT32(seqs[i], got.seq);
+        TEST_ASSERT_TRUE(starts[i] == got.startEpoch);
+        TEST_ASSERT_TRUE(ends[i] == got.endEpoch);
+        TEST_ASSERT_EQUAL_STRING("30751FEB705C5904E3D50D70", got.tags.tags[0]);
+        if (i == 0) {
+            TripClock nextBoot(log, 8);
+            char body[TRIP_JSON_MAX];
+            TEST_ASSERT_TRUE(toBody(got, nextBoot, body, sizeof(body)) > 0);
+            TEST_ASSERT_NOT_NULL(strstr(body, "\"start\":\"2026-11-05T13:59:00-03:00\""));
+            TEST_ASSERT_NOT_NULL(strstr(body, "\"end\":\"2026-11-05T13:59:30-03:00\""));
+        }
+        restarted.removeOldest();
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -177,6 +250,7 @@ int main(int argc, char** argv) {
     RUN(test_move_oldest_to_deadletter);
     RUN(test_corrupt_record_does_not_block_the_queue);
     RUN(test_edge03_mount_failure_formats_once);
+    RUN(test_sto04_persists_epochs_when_time_becomes_valid);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
