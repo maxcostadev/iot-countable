@@ -341,15 +341,15 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-05 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-06 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-07 | P1: Identificar os capacetes | Design | Implementing |
-| ARR-01 | P1: Detectar a chegada | Design | Pending |
-| ARR-02 | P1: Detectar a chegada | Design | Pending |
-| ARR-03 | P1: Detectar a chegada | Design | Pending |
-| ARR-04 | P1: Detectar a chegada | Design | Pending |
-| ARR-05 | P1: Detectar a chegada | Design | Pending |
+| ARR-01 | P1: Detectar a chegada | Design | Implementing |
+| ARR-02 | P1: Detectar a chegada | Design | Implementing |
+| ARR-03 | P1: Detectar a chegada | Design | Implementing |
+| ARR-04 | P1: Detectar a chegada | Design | Implementing |
+| ARR-05 | P1: Detectar a chegada | Design | Implementing |
 | LORA-01 | P1: Enlace LoRa | Design | Implementing |
 | LORA-02 | P1: Enlace LoRa | Design | Implementing |
 | LORA-03 | P1: Enlace LoRa | Design | Implementing |
-| LORA-04 | P1: Enlace LoRa | Design | Pending |
+| LORA-04 | P1: Enlace LoRa | Design | Implementing |
 | LORA-05 | P1: Enlace LoRa | Design | Implementing |
 | LORA-06 | P1: Enlace LoRa | Design | Pending |
 | STO-01 | P1: Payload durável | Design | Implementing |
