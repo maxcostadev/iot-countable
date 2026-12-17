@@ -360,12 +360,12 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C22 e C25
-- [ ] O quadro de tag do PDF, entregue byte a byte, gera `TagRead` com EPC `30751FEB705C5904E3D50D70`
-- [ ] Checksum errado e lixo antes do `AA` são descartados; `AA 01 FF 00 01 15 16 DD` vira `Error{0x15}`
-- [ ] Bytes de região US, potência 26 dBm (`0A 28`) e leitura contínua conferem com o design
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec`
-- [ ] Test count: ≥ 5 testes passam
+- [x] Testes nomeados nas Checks C22 e C25
+- [x] O quadro de tag do PDF, entregue byte a byte, gera `TagRead` com EPC `30751FEB705C5904E3D50D70`
+- [x] Checksum errado e lixo antes do `AA` são descartados; `AA 01 FF 00 01 15 16 DD` vira `Error{0x15}`
+- [x] Bytes de região US, potência 26 dBm (`0A 28`) e leitura contínua conferem com o design
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec`
+- [x] Test count: ≥ 5 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -1004,7 +1004,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
-**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, em andamento
+**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), em andamento
 **Walked:** none
 
 ---
