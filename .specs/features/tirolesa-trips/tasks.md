@@ -665,8 +665,8 @@ T33
 
 **Done when**:
 
-- [ ] `pio run -d firmware/departure-ta7670e -e t-a7670e` compila
-- [ ] As suítes da partida continuam passando
+- [x] `pio run -d firmware/departure-ta7670e -e t-a7670e` compila
+- [x] As suítes da partida continuam passando
 
 **Tests**: none
 **Gate**: build
