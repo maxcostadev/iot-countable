@@ -146,10 +146,10 @@ T33
 
 **Done when**:
 
-- [ ] O CI copia `config.example.h` para `config.h` antes de compilar
-- [ ] Não sobra nada na raiz que compile firmware
-- [ ] O workflow roda `pio run` e `pio test -e native` nas duas pastas e o script de cópias
-- [ ] A linha `**Build**`, sem o script de cópias, passa localmente
+- [x] O CI copia `config.example.h` para `config.h` antes de compilar
+- [x] Não sobra nada na raiz que compile firmware
+- [x] O workflow roda `pio run` e `pio test -e native` nas duas pastas e o script de cópias
+- [x] A linha `**Build**`, sem o script de cópias, passa localmente
 
 **Tests**: none
 **Gate**: build
