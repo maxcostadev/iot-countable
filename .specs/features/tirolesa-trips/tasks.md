@@ -319,10 +319,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C68
-- [ ] 9999 ms não dispara; 10000 ms dispara uma vez
-- [ ] Test count: ≥ 3 testes passam
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_boot_hold`
+- [x] Testes nomeados nas Checks C68
+- [x] 9999 ms não dispara; 10000 ms dispara uma vez
+- [x] Test count: ≥ 3 testes passam
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_boot_hold`
 
 **Tests**: unit
 **Gate**: quick
