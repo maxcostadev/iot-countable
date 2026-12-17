@@ -383,13 +383,13 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | CFG-10 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-11 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-12 | P1: Configurar a placa pelo portal | Design | Implementing |
-| CFG-13 | P1: Configurar a placa pelo portal | Design | Pending |
+| CFG-13 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CLK-01 | P1: Hora certa na partida | Design | Implementing |
 | CLK-02 | P1: Hora certa na partida | Design | Implementing |
 | CLK-03 | P1: Hora certa na partida | Design | Implementing |
 | PWR-01 | P1: Alimentar as placas | Design | Pending |
 | PWR-02 | P1: Alimentar as placas | Design | Pending |
-| PWR-03 | P1: Alimentar as placas | Design | Pending |
+| PWR-03 | P1: Alimentar as placas | Design | Implementing |
 | PWR-04 | P1: Alimentar as placas | Design | Pending |
 | PWR-05 | P1: Alimentar as placas | Design | Pending |
 | PWR-06 | P1: Alimentar as placas | Design | Pending |
