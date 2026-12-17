@@ -100,7 +100,7 @@ void portalTask(void* arg) {
     const DeviceConfig& config = ctx.params.config;
 
     pinMode(ctx.params.bootPin, INPUT_PULLUP);
-    ctx.link.begin(config.deviceId, config.apPassword, *ctx.params.log);
+    ctx.link.begin(ctx.wifi.apEnabled(), config.deviceId, config.apPassword, *ctx.params.log);
     ctx.wifi.setCredentials(config.ssid, config.wifiPassword, millis());
 
     static const char* headers[] = {"Authorization"};

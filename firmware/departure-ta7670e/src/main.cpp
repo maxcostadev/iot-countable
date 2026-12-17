@@ -186,24 +186,37 @@ void tripTask(void*) {
     }
 }
 
+bool ntpStarted = false;  // só da netTask
+
+// false enquanto o NTP não respondeu.
+bool readNtp() {
+    NtpSample sample;
+    if (!ntpStarted || !ntpRead(&sample.epochUtc, &sample.atMillis)) return false;
+    netClock->fromNtp(sample.epochUtc, sample.atMillis);
+    xQueueOverwrite(ntpSamples, &sample);
+    if (netClock->rtcWriteDue(millis())) rtc.write(netClock->toEpoch(millis(), ids.bootId()));
+    return true;
+}
+
+void startNtp() {
+    if (ntpStarted || WiFi.status() != WL_CONNECTED) return;
+    ntpBegin();
+    ntpStarted = true;
+}
+
+// Na netTask, entre o heartbeat e as viagens: até 10 s pela primeira hora (STO-05).
+void awaitNtp() {
+    startNtp();
+    const uint32_t since = millis();
+    while (!readNtp() && millis() - since < 10000) vTaskDelay(pdMS_TO_TICKS(100));
+}
+
 void netTask(void*) {
-    bool online = false;  // a rede configurada já conectou uma vez
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(100));
-        if (!online) {
-            if (WiFi.status() != WL_CONNECTED) continue;
-            online = true;
-            ntpBegin();
-        }
-
-        NtpSample sample;
-        if (ntpRead(&sample.epochUtc, &sample.atMillis)) {
-            netClock->fromNtp(sample.epochUtc, sample.atMillis);
-            xQueueOverwrite(ntpSamples, &sample);
-            if (netClock->rtcWriteDue(millis())) {
-                rtc.write(netClock->toEpoch(millis(), ids.bootId()));
-            }
-        }
+        startNtp();
+        if (!SyncOrchestrator::mayStart(ntpStarted, millis())) continue;
+        readNtp();
 
         const bool enqueued = justEnqueued.exchange(false);
         if (syncer->due(millis(), enqueued)) {
@@ -248,6 +261,7 @@ void setup() {
     https = new HttpsClient(API_BASE_URL, API_ROOT_CA, *logger);
     syncer = new SyncOrchestrator(*https, *tripQueue, *netClock, *logger, API_BASE_URL,
                                   API_DEVICE_KEY, API_DEVICE_KEY_PLACEHOLDER, millisNow);
+    syncer->setTimeHook(awaitNtp);
     ntpSamples = xQueueCreate(1, sizeof(NtpSample));
 
     beamInput.begin(PIN_BEAM);

@@ -79,7 +79,11 @@ RoundResult SyncOrchestrator::runRound(uint32_t nowMs) {
         return RoundResult::ConfigRejected;
     }
 
-    const RoundResult result = heartbeat(nowMs) ? sendTrips() : RoundResult::HeartbeatFailed;
+    RoundResult result = RoundResult::HeartbeatFailed;
+    if (heartbeat(nowMs)) {
+        if (timeHook_ && !clock_.hasTime() && queue_.size() > 0) timeHook_();
+        result = sendTrips();
+    }
 
     if (!networkFailed_) {
         failedRounds_ = 0;

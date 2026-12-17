@@ -34,6 +34,12 @@ public:
     static const uint32_t ROUND_MS = 300000;
     static const uint8_t FAILURES_TO_RESET = 5;
     typedef uint32_t (*MillisFn)();
+    typedef void (*TimeHook)();
+
+    // Sem a rede configurada, as rodadas começam depois da tentativa de 30 s (SYNC-13, EDGE-01).
+    static bool mayStart(bool connected, uint32_t nowMs) { return connected || nowMs >= 30000; }
+    // Chamada entre o heartbeat e as viagens quando ainda não há hora: espera o NTP (STO-05).
+    void setTimeHook(TimeHook hook) { timeHook_ = hook; }
 
     // Os ponteiros devem valer por toda a vida do objeto (constantes do config.h).
     SyncOrchestrator(IHttpsClient& http, TripQueue& queue, const TripClock& clock, ILog& log,
@@ -67,6 +73,7 @@ private:
     const char* deviceKey_;
     const char* keyPlaceholder_;
     MillisFn millis_;
+    TimeHook timeHook_ = nullptr;
 
     bool attempted_ = false;
     uint32_t lastAttemptMs_ = 0;  // última rodada ou heartbeat

@@ -1,6 +1,7 @@
 // Chegada (ESP32 DevKit): fotocélula e LoRa no superloop; o portal roda na própria task.
 // A chegada não chama a API (CFG-13).
 #include <Arduino.h>
+#include <Preferences.h>
 #include <esp_system.h>
 
 #include "arrival_machine.h"
@@ -51,6 +52,16 @@ const char* resetReason() {
     }
 }
 
+// Conta os boots no namespace `ids`, que o BOOT de 10 s não apaga (PWR-03, CFG-08).
+uint32_t nextBootId() {
+    Preferences prefs;
+    if (!prefs.begin("ids", false)) return 0;  // 0 = NVS indisponível
+    const uint32_t bootId = prefs.getUInt("boot", 0) + 1;
+    prefs.putUInt("boot", bootId);
+    prefs.end();
+    return bootId;
+}
+
 void handleBeam(uint32_t cutAtMs) {
     logger->log("beam");
     const ArrivalAction action = machine->onBeam(cutAtMs);
@@ -76,6 +87,8 @@ void setup() {
     logger = new SharedLog();
     char line[48];
     snprintf(line, sizeof(line), "boot: reason=%s", resetReason());
+    logger->log(line);
+    snprintf(line, sizeof(line), "boot: bootId=%lu", static_cast<unsigned long>(nextBootId()));
     logger->log(line);
 
     const DeviceConfig defaults = defaultConfig();
