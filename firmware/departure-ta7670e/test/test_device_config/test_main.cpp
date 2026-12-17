@@ -148,6 +148,15 @@ void test_password_and_user_lengths() {
     assertRejected("portal_user", std::string("ad\0min", 6));
 }
 
+void test_portal_user_with_colon_is_rejected() {
+    // HTTP Basic separa usuário e senha no primeiro ':'; o login nunca passaria.
+    const DeviceConfig saved = defaults();
+    const ApplyResult r = applyParams(Form{{"portal_user", "ope:rador"}}, saved, true);
+    TEST_ASSERT_FALSE(r.ok);
+    TEST_ASSERT_EQUAL_STRING("portal_user", r.field);
+    TEST_ASSERT_EQUAL_STRING("admin", r.next.portalUser);
+}
+
 void test_blank_password_keeps_the_current_one() {
     Form form;
     form["portal_password"] = "";
@@ -248,6 +257,7 @@ int main(int argc, char** argv) {
     RUN(test_non_numeric_values_are_rejected);
     RUN(test_device_id_length_and_characters);
     RUN(test_password_and_user_lengths);
+    RUN(test_portal_user_with_colon_is_rejected);
     RUN(test_blank_password_keeps_the_current_one);
     RUN(test_rfid_power_is_ignored_without_reader);
     RUN(test_wifi_ssid_and_password_lengths);
