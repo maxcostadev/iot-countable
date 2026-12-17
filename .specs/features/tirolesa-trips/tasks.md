@@ -999,11 +999,14 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_event_log -a te
 **C76** - A página de status mostra rede, IP, eventos e, na partida, hora e tamanho da fila (CFG-09, AC 9)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg09_status_page_shows_network_ip_events_time_and_queue`
 
+**C77** - Com 3 EPCs distintos na janela, a viagem leva 2, os lidos primeiro, e o log registra `rfid: tag overflow` (RFID-08, AC 8)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid08_at_most_two_passengers`
+
 ---
 
 ## Handoff
 
-**Settled mid-build:** Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
+**Settled mid-build:** máximo de 2 passageiros: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa" (RFID-08); Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
 **Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned
 **Walk:** não feito - não há placas neste ambiente. As 12 verificações `Proof: walk` ficam para a bancada; a linha `Walked` só entra depois que forem executadas.
 

@@ -7,7 +7,7 @@
 
 #include "event_log.h"
 
-static const uint8_t MAX_TRIP_TAGS = 8;
+static const uint8_t MAX_TRIP_TAGS = 2;  // passageiros por lançamento (RFID-08)
 static const size_t EPC_CHARS = 63;  // 62 dígitos hex + '\0'
 
 struct TagList {
@@ -23,7 +23,7 @@ public:
 
     void add(const char* epc, uint32_t atMs);
     // EPCs distintos lidos em [beamMs-2000, beamMs+2000], na ordem da primeira leitura.
-    // Passando de 8, ficam os 8 primeiros e o log registra `rfid: tag overflow`.
+    // Passando de 2, ficam os 2 primeiros e o log registra `rfid: tag overflow`.
     size_t collect(uint32_t beamMs, TagList* out) const;
     // Descarta leituras com mais de 4000 ms. Chamar depois de DepartureMachine::tick().
     void prune(uint32_t nowMs);

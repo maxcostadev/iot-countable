@@ -156,7 +156,7 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 - **Purpose**: guardar as leituras recentes e devolver os EPCs distintos de uma janela.
 - **Location**: `firmware/departure-ta7670e/lib/core/tag_window.{h,cpp}`
 - **Interfaces**: `add(const char* epc, uint32_t atMs)`; `size_t collect(uint32_t beamMs, TagList* out)` → EPCs distintos com `atMs` em `[beamMs-2000, beamMs+2000]`, na ordem da primeira leitura; `prune(uint32_t nowMs)` descarta leituras com mais de 4000 ms.
-- **Bound**: anel de 64 leituras, até 8 EPCs por viagem; o excesso gera `rfid: tag overflow`.
+- **Bound**: anel de 64 leituras, até 2 EPCs por viagem (RFID-08); o excesso gera `rfid: tag overflow`.
 - **Covers**: RFID-02, RFID-03, RFID-05 (lista vazia), EDGE-02
 
 ### TripClock (partida)
@@ -297,7 +297,7 @@ struct TripRecord {       // /q/<seq>.json
   uint32_t startMs, endMs;
   int64_t  startEpoch, endEpoch;  // 0 = gravado sem hora (STO-04/05); != 0 = hora real (STO-06)
   uint8_t  tagCount;              // = passengers
-  char     tags[8][63];           // EPC hex maiúsculo
+  char     tags[2][63];           // EPC hex maiúsculo
 };
 // Enviado: {"id":"<uuid>","start":"2026-11-05T14:00:00-03:00","end":"...",
 //           "passengers":2,"tags":["E2801170200012345678ABCD","E28011702000ABCDEF012345"]}
@@ -318,7 +318,7 @@ Partida: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `API_BASE
 | Sem `ACK` após 5 tentativas | log `lora: no ack`; a partida cai no timeout | Viagem incompleta no log |
 | Corte do feixe menor que `BEAM_DEBOUNCE_MS` | descartado (BEAM-03) | Nenhum; se cortes reais forem descartados, baixar o valor no `config.h` |
 | R200 mudo ou desconectado | log `rfid: reader silent`, reconfiguração a cada 5 s; viagem com `passengers: 0` | A API decide (RFID-05) |
-| Mais de 8 EPCs na janela | guarda os 8 primeiros e registra `rfid: tag overflow` | Ajustar a potência |
+| Mais de 2 EPCs na janela | guarda os 2 primeiros e registra `rfid: tag overflow` | Ajustar a potência |
 | DS3231 ausente | log `rtc: not found`; hora só pelo NTP (EDGE-04) | Viagens sem Wi-Fi no boot vão com hora zerada |
 | DS3231 com OSF = 1 | log `rtc: time invalid` até o NTP (CLK-03) | Igual ao anterior até o primeiro NTP |
 | Rede configurada não conecta em 30 s | rede própria continua ligada; nova tentativa em 5 min (CFG-12) | Operador ajusta pelo celular |

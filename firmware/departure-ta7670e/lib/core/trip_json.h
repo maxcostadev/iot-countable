@@ -7,7 +7,7 @@
 #include "trip_clock.h"
 #include "trip_record.h"
 
-static const size_t TRIP_JSON_MAX = 1024;  // cabe um registro com 8 tags, nos dois formatos
+static const size_t TRIP_JSON_MAX = 1024;  // cabe um registro com 2 tags, nos dois formatos
 
 // Devolvem o número de caracteres escritos (sem o '\0'), ou 0 se não cabe em `cap`.
 // toBody: hora gravada no registro; senão os millis do boot em curso; senão ZERO_ISO.
