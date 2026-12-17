@@ -1,8 +1,8 @@
 # tirolesa-trips proofs
 
-**HEAD**: 439ae0a
+**HEAD**: 9b0d302
 **Tree**: clean
-**Result**: 70 pass, 12 fail; mutations 3 killed, 0 not
+**Result**: 71 pass, 12 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -82,6 +82,7 @@
 | C74 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg11_api_key_and_url_never_shown_or_a` | count unknown | - | pass |
 | C75 | `pio test -d firmware/departure-ta7670e -e native -f test_event_log -a test_cfg09_keeps_last_20_events` | count unknown | - | pass |
 | C76 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg09_status_page_shows_network_ip_eve` | count unknown | - | pass |
+| C77 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid08_at_most_two_passengers` | count unknown | - | pass |
 | Build | `pio run -d firmware/departure-ta7670e -e t-a7670e` | - | - | pass |
 | Build | `pio run -d firmware/arrival-devkit -e esp32dev` | - | - | pass |
 | Build | `pio test -d firmware/departure-ta7670e -e native` | - | - | pass |
