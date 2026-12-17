@@ -491,9 +491,9 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C31–C39, C41–C43 e C58
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator`
-- [ ] Test count: ≥ 13 testes passam
+- [x] Testes nomeados nas Checks C31–C39, C41–C43 e C58
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator`
+- [x] Test count: ≥ 13 testes passam
 
 **Tests**: unit
 **Gate**: quick

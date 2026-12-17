@@ -358,19 +358,19 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | STO-04 | P1: Payload durável | Design | Implementing |
 | STO-05 | P1: Payload durável | Design | Implementing |
 | STO-06 | P1: Payload durável | Design | Implementing |
-| SYNC-01 | P1: Sincronização | Design | Pending |
-| SYNC-02 | P1: Sincronização | Design | Pending |
-| SYNC-03 | P1: Sincronização | Design | Pending |
-| SYNC-04 | P1: Sincronização | Design | Pending |
-| SYNC-05 | P1: Sincronização | Design | Pending |
-| SYNC-06 | P1: Sincronização | Design | Pending |
-| SYNC-07 | P1: Sincronização | Design | Pending |
-| SYNC-08 | P1: Sincronização | Design | Pending |
-| SYNC-09 | P1: Sincronização | Design | Pending |
+| SYNC-01 | P1: Sincronização | Design | Implementing |
+| SYNC-02 | P1: Sincronização | Design | Implementing |
+| SYNC-03 | P1: Sincronização | Design | Implementing |
+| SYNC-04 | P1: Sincronização | Design | Implementing |
+| SYNC-05 | P1: Sincronização | Design | Implementing |
+| SYNC-06 | P1: Sincronização | Design | Implementing |
+| SYNC-07 | P1: Sincronização | Design | Implementing |
+| SYNC-08 | P1: Sincronização | Design | Implementing |
+| SYNC-09 | P1: Sincronização | Design | Implementing |
 | SYNC-10 | P1: Sincronização | Design | Pending |
-| SYNC-11 | P1: Sincronização | Design | Pending |
-| SYNC-12 | P1: Sincronização | Design | Pending |
-| SYNC-13 | P1: Sincronização | Design | Pending |
+| SYNC-11 | P1: Sincronização | Design | Implementing |
+| SYNC-12 | P1: Sincronização | Design | Implementing |
+| SYNC-13 | P1: Sincronização | Design | Implementing |
 | CFG-01 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-02 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-03 | P1: Configurar a placa pelo portal | Design | Implementing |
