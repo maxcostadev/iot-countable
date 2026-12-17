@@ -62,3 +62,6 @@ jobs:
 
     - name: Compare shared files
       run: bash scripts/check-shared-copies.sh
+
+    - name: Check the arrival board has no API client
+      run: bash scripts/check-arrival-no-api.sh
