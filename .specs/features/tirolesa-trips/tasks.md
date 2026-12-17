@@ -189,12 +189,12 @@ T33
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C13
-- [ ] Envio imediato, reenvios em 1500/3000/4500/6000 ms, nenhum depois do 5º e `gaveUp()` verdadeiro
-- [ ] `onAck(seq)` interrompe os reenvios; `ACK` com outro `seq` é ignorado
-- [ ] Um envio que começa em `0xFFFFF000` continua correto depois da volta
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender`
-- [ ] Test count: ≥ 4 testes passam
+- [x] Teste nomeado na Check C13
+- [x] Envio imediato, reenvios em 1500/3000/4500/6000 ms, nenhum depois do 5º e `gaveUp()` verdadeiro
+- [x] `onAck(seq)` interrompe os reenvios; `ACK` com outro `seq` é ignorado
+- [x] Um envio que começa em `0xFFFFF000` continua correto depois da volta
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender`
+- [x] Test count: ≥ 4 testes passam
 
 **Tests**: unit
 **Gate**: quick

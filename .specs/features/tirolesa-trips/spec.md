@@ -347,7 +347,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | ARR-04 | P1: Detectar a chegada | Design | Pending |
 | ARR-05 | P1: Detectar a chegada | Design | Pending |
 | LORA-01 | P1: Enlace LoRa | Design | Pending |
-| LORA-02 | P1: Enlace LoRa | Design | Pending |
+| LORA-02 | P1: Enlace LoRa | Design | Implementing |
 | LORA-03 | P1: Enlace LoRa | Design | Pending |
 | LORA-04 | P1: Enlace LoRa | Design | Pending |
 | LORA-05 | P1: Enlace LoRa | Design | Implementing |
@@ -394,7 +394,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | PWR-05 | P1: Alimentar as placas | Design | Pending |
 | PWR-06 | P1: Alimentar as placas | Design | Pending |
 | EDGE-01 | Edge Cases | Design | Pending |
-| EDGE-02 | Edge Cases | Design | Pending |
+| EDGE-02 | Edge Cases | Design | Implementing |
 | EDGE-03 | Edge Cases | Design | Pending |
 | EDGE-04 | Edge Cases | Design | Pending |
 
