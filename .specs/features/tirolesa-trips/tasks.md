@@ -741,8 +741,8 @@ T33
 
 **Done when**:
 
-- [ ] A linha `**Build**` passa por completo, inclusive `check-shared-copies.sh`
-- [ ] As suítes das duas pastas continuam passando
+- [x] A linha `**Build**` passa por completo, inclusive `check-shared-copies.sh`
+- [x] As suítes das duas pastas continuam passando
 
 **Tests**: none
 **Gate**: build
