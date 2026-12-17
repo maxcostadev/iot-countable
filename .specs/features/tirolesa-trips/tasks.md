@@ -1004,7 +1004,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
-**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), em andamento
+**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), em andamento
 **Walked:** none
 
 ---
