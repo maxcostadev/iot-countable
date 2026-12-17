@@ -1,8 +1,8 @@
 # tirolesa-trips proofs
 
-**HEAD**: dd104c5
+**HEAD**: 439ae0a
 **Tree**: clean
-**Result**: 70 pass, 12 fail; mutations 0 killed, 0 not
+**Result**: 70 pass, 12 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -88,3 +88,11 @@
 | Build | `pio test -d firmware/arrival-devkit -e native` | - | - | pass |
 | Build | `bash scripts/check-shared-copies.sh` | - | - | pass |
 | Build | `bash scripts/check-arrival-no-api.sh` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| beam rearms on any closure, ignoring the debounce | `firmware/departure-ta7670e/lib/core/beam_filter.cpp:10` | yes |
+| queue not sorted by seq after restart | `firmware/departure-ta7670e/lib/core/trip_queue.cpp:46` | yes |
+| ACK of any seq stops the resend | `firmware/departure-ta7670e/lib/core/reliable_sender.cpp:12` | yes |
