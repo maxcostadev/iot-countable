@@ -79,7 +79,10 @@ ApplyResult applyParams(const Form& form, const DeviceConfig& saved, bool hasRfi
         next.rfidTxPowerDbm = static_cast<uint8_t>(number);
     }
     if ((value = find(form, "portal_user"))) {
-        if (!setText(*value, 1, 32, next.portalUser)) return rejected("portal_user", saved);
+        // HTTP Basic corta o usuário no primeiro ':'.
+        if (value->find(':') != std::string::npos || !setText(*value, 1, 32, next.portalUser)) {
+            return rejected("portal_user", saved);
+        }
     }
     if ((value = find(form, "portal_password")) && !value->empty()) {
         if (!setText(*value, 8, 63, next.portalPassword)) {
