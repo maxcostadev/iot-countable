@@ -470,10 +470,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C26 e C61
-- [ ] push/peek/remove em ordem FIFO; `full()` no limite; `.tmp` órfão ignorado no boot; `moveOldestToDeadletter()`
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_queue`
-- [ ] Test count: ≥ 6 testes passam
+- [x] Testes nomeados nas Checks C26 e C61
+- [x] push/peek/remove em ordem FIFO; `full()` no limite; `.tmp` órfão ignorado no boot; `moveOldestToDeadletter()`
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_queue`
+- [x] Test count: ≥ 6 testes passam
 
 **Tests**: unit
 **Gate**: quick
