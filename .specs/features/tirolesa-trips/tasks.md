@@ -340,9 +340,9 @@ T33
 
 **Done when**:
 
-- [ ] `bash scripts/check-shared-copies.sh` sai com 0; alterar um byte numa cópia faz sair com 1
-- [ ] Gate: `pio test -d firmware/arrival-devkit -e native`
-- [ ] Test count: os mesmos de T4 a T11 + smoke passam na chegada
+- [x] `bash scripts/check-shared-copies.sh` sai com 0; alterar um byte numa cópia faz sair com 1
+- [x] Gate: `pio test -d firmware/arrival-devkit -e native`
+- [x] Test count: os mesmos de T4 a T11 + smoke passam na chegada
 
 **Tests**: unit
 **Gate**: quick
