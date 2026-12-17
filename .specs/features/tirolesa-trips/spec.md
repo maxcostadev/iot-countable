@@ -350,7 +350,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | LORA-02 | P1: Enlace LoRa | Design | Pending |
 | LORA-03 | P1: Enlace LoRa | Design | Pending |
 | LORA-04 | P1: Enlace LoRa | Design | Pending |
-| LORA-05 | P1: Enlace LoRa | Design | Pending |
+| LORA-05 | P1: Enlace LoRa | Design | Implementing |
 | LORA-06 | P1: Enlace LoRa | Design | Pending |
 | STO-01 | P1: Payload durável | Design | Pending |
 | STO-02 | P1: Payload durável | Design | Pending |

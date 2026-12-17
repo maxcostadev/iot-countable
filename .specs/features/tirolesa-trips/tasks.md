@@ -167,11 +167,11 @@ T33
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C14
-- [ ] Ida e volta de cada tipo de quadro; vetores fixos batem byte a byte
-- [ ] `BadCrc`, `WrongNetwork` e `Malformed` (tamanho errado, tipo desconhecido)
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_lora_protocol`
-- [ ] Test count: ≥ 6 testes passam
+- [x] Teste nomeado na Check C14
+- [x] Ida e volta de cada tipo de quadro; vetores fixos batem byte a byte
+- [x] `BadCrc`, `WrongNetwork` e `Malformed` (tamanho errado, tipo desconhecido)
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_lora_protocol`
+- [x] Test count: ≥ 6 testes passam
 
 **Tests**: unit
 **Gate**: quick
