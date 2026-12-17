@@ -24,19 +24,24 @@ static std::vector<std::string> logged(const EventLog& log) { return log.snapsho
 
 void test_rfid02_window_is_minus2000_to_plus2000() {
     EventLog log;
-    TagWindow window(log);
-    window.add("AA01", BEAM - 2001);
-    window.add("AA02", BEAM - 2000);
-    window.add("AA03", BEAM);
-    window.add("AA04", BEAM + 2000);
-    window.add("AA05", BEAM + 2001);
-
     TagList list;
-    TEST_ASSERT_EQUAL_UINT(3, window.collect(BEAM, &list));
-    TEST_ASSERT_EQUAL_UINT8(3, list.count);
+
+    TagWindow before(log);
+    before.add("AA01", BEAM - 2001);
+    before.add("AA02", BEAM - 2000);
+    before.add("AA03", BEAM);
+    TEST_ASSERT_EQUAL_UINT(2, before.collect(BEAM, &list));
     TEST_ASSERT_EQUAL_STRING("AA02", list.tags[0]);
     TEST_ASSERT_EQUAL_STRING("AA03", list.tags[1]);
-    TEST_ASSERT_EQUAL_STRING("AA04", list.tags[2]);
+
+    TagWindow after(log);
+    after.add("AA03", BEAM);
+    after.add("AA04", BEAM + 2000);
+    after.add("AA05", BEAM + 2001);
+    TEST_ASSERT_EQUAL_UINT(2, after.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_STRING("AA03", list.tags[0]);
+    TEST_ASSERT_EQUAL_STRING("AA04", list.tags[1]);
+    TEST_ASSERT_EQUAL_UINT(0, logged(log).size());
 }
 
 void test_rfid03_repeated_epc_counted_once() {
@@ -65,31 +70,26 @@ void test_rfid02_continuous_reading_keeps_the_start_of_the_window() {
     EventLog log;
     TagWindow window(log);
     window.add("AA01", BEAM - 2000);  // capacete que só aparece no começo
-    for (uint32_t ms = BEAM - 2000; ms <= BEAM + 2000; ms += 10) {
-        window.add("BB01", ms);
-        window.add("BB02", ms);
-    }
+    for (uint32_t ms = BEAM - 2000; ms <= BEAM + 2000; ms += 10) window.add("BB01", ms);
     TagList list;
-    TEST_ASSERT_EQUAL_UINT(3, window.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_UINT(2, window.collect(BEAM, &list));
     TEST_ASSERT_EQUAL_STRING("AA01", list.tags[0]);
 }
 
-void test_ninth_epc_is_dropped_and_logged() {
+void test_rfid08_at_most_two_passengers() {
     EventLog log;
     TagWindow window(log);
-    char epc[8];
-    for (int i = 1; i <= 8; ++i) {
-        snprintf(epc, sizeof(epc), "AA%02d", i);
-        window.add(epc, BEAM + i);
-    }
+    window.add("AA01", BEAM + 1);
+    window.add("AA02", BEAM + 2);
     TagList list;
-    TEST_ASSERT_EQUAL_UINT(8, window.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_UINT(2, window.collect(BEAM, &list));
     TEST_ASSERT_EQUAL_UINT(0, logged(log).size());
 
-    window.add("AA09", BEAM + 9);
-    TEST_ASSERT_EQUAL_UINT(8, window.collect(BEAM, &list));
+    window.add("AA03", BEAM + 3);
+    TEST_ASSERT_EQUAL_UINT(2, window.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_UINT8(2, list.count);
     TEST_ASSERT_EQUAL_STRING("AA01", list.tags[0]);
-    TEST_ASSERT_EQUAL_STRING("AA08", list.tags[7]);
+    TEST_ASSERT_EQUAL_STRING("AA02", list.tags[1]);
     TEST_ASSERT_EQUAL_UINT(1, logged(log).size());
     TEST_ASSERT_EQUAL_STRING("rfid: tag overflow", logged(log)[0].c_str());
 }
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
     RUN(test_rfid03_repeated_epc_counted_once);
     RUN(test_rfid05_window_without_reads_returns_zero);
     RUN(test_rfid02_continuous_reading_keeps_the_start_of_the_window);
-    RUN(test_ninth_epc_is_dropped_and_logged);
+    RUN(test_rfid08_at_most_two_passengers);
     RUN(test_prune_drops_reads_older_than_4000ms);
     RUN(test_edge02_window_across_millis_rollover);
     const int failures = UNITY_END();

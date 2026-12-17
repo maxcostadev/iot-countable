@@ -188,7 +188,7 @@ O log aparece no monitor serial (115200) e os últimos 20 eventos aparecem na p�
 | `departure ignored: trip open` | Novo corte na partida antes de a viagem anterior terminar |
 | `rfid: reader silent` | Confira os 5 V do R200 e os fios nos GPIOs 13 e 14 |
 | `rfid: invalid command` | O leitor recusou um comando: anote o modelo do leitor |
-| `rfid: tag overflow` | Mais de 8 tags na janela; reduza `RFID_TX_POWER_DBM` |
+| `rfid: tag overflow` | Mais de 2 tags na janela (o registro guarda as 2 primeiras); reduza `RFID_TX_POWER_DBM` |
 | `rtc: not found` | DS3231 sem resposta: confira SDA 21, SCL 22 e a alimentação |
 | `rtc: time invalid` | O relógio perdeu a hora (troque a CR2032); o NTP acerta quando houver internet |
 | `config: API_DEVICE_KEY missing` | Preencha o token no `config.h` e regrave |

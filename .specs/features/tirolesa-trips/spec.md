@@ -48,6 +48,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Pinos só da partida | R200 em RX2 = GPIO 13 e TX2 = GPIO 14; DS3231 em SDA 21 / SCL 22; GPIO 12 fixo em LOW | usuário, 2026-12-17 (substitui `r200_pins=25/33` e `reuse_modem_pins=true`) | y |
 | Leitor RFID | YANPODO R200 UHF (EPC Gen2), variante com antena cerâmica de 4 dBi por SMA, ligado por UART TTL direto na ESP32, só na partida | usuário: "coloque na spec esse modelo de leitor de RFID" (print do anúncio); where=departure | y |
 | Região e potência do R200 | região US 902–928 MHz (a mais próxima da faixa Anatel 902–907,5 / 915–928); potência inicial 26 dBm em `RFID_TX_POWER_DBM`, ajustável na instalação | o módulo cobre 860–960 MHz e precisa ser travado na faixa brasileira; se o R200 permitir excluir 907,5–915 MHz, o Design faz isso | n |
+| Máximo de passageiros | 2 por lançamento; com mais EPCs na janela, ficam os 2 lidos primeiro e o log registra `rfid: tag overflow` | usuário, 2026-12-17: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa". A escolha de quais 2 é o padrão do design | y |
 | Janela das tags | de 2000 ms antes até 2000 ms depois do primeiro corte do feixe | usuário: window=pm2 | y |
 | Corte sem tag lida | `"passengers": 0`, `"tags": []`; a API decide | usuário: no_tag=count_zero | y |
 | Formato do EPC | hexadecimal maiúsculo, sem separadores (ex.: `E2801170200012345678ABCD`) | padrão de mercado para EPC Gen2 | n |
@@ -148,6 +149,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 5. IF nenhum EPC é lido na janela, ou o leitor não responde THEN o firmware de partida SHALL gravar a viagem com `"passengers": 0` e `"tags": []` (RFID-05)
 6. IF o `ARRIVED` chega antes do fim da janela de 2000 ms THEN o firmware de partida SHALL gravar a viagem só quando a janela terminar (RFID-06)
 7. WHEN o firmware de partida inicia THEN ele SHALL configurar o R200 na região 902–928 MHz com a potência `RFID_TX_POWER_DBM` e pôr o leitor em inventário contínuo (RFID-07)
+8. IF mais de 2 EPCs distintos são lidos na janela THEN o firmware de partida SHALL gravar a viagem com `"passengers": 2` e 2 EPCs em `"tags"`, e registrar `rfid: tag overflow` (RFID-08)
 
 **Independent Test**: no `native`, o agregador de tags recebe leituras simuladas com tempos controlados (antes, dentro e depois da janela, repetidas) e um parser recebe quadros de referência do leitor.
 
@@ -341,6 +343,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-05 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-06 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-07 | P1: Identificar os capacetes | Design | Implementing |
+| RFID-08 | P1: Identificar os capacetes | Design | Implementing |
 | ARR-01 | P1: Detectar a chegada | Design | Implementing |
 | ARR-02 | P1: Detectar a chegada | Design | Implementing |
 | ARR-03 | P1: Detectar a chegada | Design | Implementing |
@@ -398,7 +401,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | EDGE-03 | Edge Cases | Design | Implementing |
 | EDGE-04 | Edge Cases | Design | Implementing |
 
-**Coverage:** 72 total, 72 mapped to tasks (mapeamento nas tasks em `tasks.md`, campo Requirement e `## Checks`)
+**Coverage:** 73 total, 73 mapped to tasks (mapeamento nas tasks em `tasks.md`, campo Requirement e `## Checks`)
 
 ---
 
