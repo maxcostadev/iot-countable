@@ -11,9 +11,9 @@
 ## Handoff
 
 - **Feature**: tirolesa-trips (`.specs/features/tirolesa-trips/`)
-- **Phase / Task**: Execute - T1–T33 commitadas; Verifier rodado e 5 dos 7 achados fechados (fbc9290); `check_proofs.py --mutations`: 70 verificações passam, 12 de bancada pendentes, 3 de 3 mutações mortas
+- **Phase / Task**: Execute - T1–T33 commitadas; Verifier rodado e 6 dos 7 achados fechados; máximo de 2 passageiros (RFID-08); `check_proofs.py --mutations`: 71 verificações passam, 12 de bancada pendentes, 3 de 3 mutações mortas
 - **Completed**: firmwares das duas placas compilam; nada gravado em placa; sem `git push`
 - **In-progress**: nenhum
-- **Next step**: decisão do usuário sobre os achados RFID-04 (limite de 8 EPCs) e região do R200; bancada (checks `Proof: walk`), e só então escrever a linha `**Walked:**` e rodar `check_proofs.py` e `validate_verification.py`
+- **Next step**: decisão do usuário sobre quais 2 EPCs ficam quando há mais, e a região do R200; bancada (checks `Proof: walk`), e só então escrever a linha `**Walked:**` e rodar `check_proofs.py` e `validate_verification.py`
 - **Blockers**: placas para o walk; duas decisões do usuário
 - **Uncommitted files**: nenhum (`.claude/` excluída em `.git/info/exclude`)
