@@ -116,6 +116,38 @@ static bool isTrip(const Request& request, uint32_t seq) {
     return request.path == TRIPS && request.body.find(record(seq).id) != std::string::npos;
 }
 
+static Rig* g_rig = nullptr;
+static int g_waits = 0;
+static size_t g_requestsAtWait = 0;
+static void timeArrives() {
+    ++g_waits;
+    g_requestsAtWait = g_rig->http.requests.size();
+    g_rig->clock.fromNtp(1793898100, 100000);
+}
+
+void test_sto05_waits_for_time_after_heartbeat_before_sending_trips() {
+    Rig rig;
+    g_rig = &rig;
+    g_waits = 0;
+    TripRecord unstamped = record(1);
+    unstamped.startEpoch = unstamped.endEpoch = 0;
+    unstamped.startMs = 40000;
+    unstamped.endMs = 70000;
+    rig.queue.push(unstamped);
+    rig.sync.setTimeHook(timeArrives);
+    rig.round(100000);
+    TEST_ASSERT_EQUAL_INT(1, g_waits);
+    TEST_ASSERT_EQUAL_UINT(1, g_requestsAtWait);  // só o heartbeat tinha saído
+    TEST_ASSERT_EQUAL_UINT(2, rig.http.requests.size());
+    TEST_ASSERT_TRUE(rig.http.requests[1].body.find("0000-00-00") == std::string::npos);
+}
+
+void test_edge01_rounds_start_on_connect_or_after_30s_without_it() {
+    TEST_ASSERT_FALSE(SyncOrchestrator::mayStart(false, 29999));
+    TEST_ASSERT_TRUE(SyncOrchestrator::mayStart(false, 30000));
+    TEST_ASSERT_TRUE(SyncOrchestrator::mayStart(true, 1000));
+}
+
 void test_sync01_enqueue_triggers_round() {
     Rig rig;
     rig.round(1000);
@@ -310,6 +342,8 @@ void test_edge01_an_answer_from_the_server_restarts_the_count() {
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
+    RUN(test_sto05_waits_for_time_after_heartbeat_before_sending_trips);
+    RUN(test_edge01_rounds_start_on_connect_or_after_30s_without_it);
     RUN(test_sync01_enqueue_triggers_round);
     RUN(test_sync02_round_every_5min_while_queue_not_empty);
     RUN(test_sync03_round_starts_with_heartbeat_and_key);

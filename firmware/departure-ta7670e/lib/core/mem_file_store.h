@@ -38,7 +38,9 @@ public:
     bool list(const char* dir, std::vector<std::string>* names) override {
         const std::string prefix = std::string(dir) + "/";
         names->clear();
-        for (const auto& file : files) {
+        // fora de ordem, como um sistema de arquivos pode listar
+        for (auto it = files.rbegin(); it != files.rend(); ++it) {
+            const auto& file = *it;
             if (file.first.compare(0, prefix.size(), prefix) == 0) {
                 names->push_back(file.first.substr(prefix.size()));
             }

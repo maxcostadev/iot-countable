@@ -11,7 +11,7 @@
 class WifiLink {
 public:
     // Sobe a rede `<deviceId>-setup` com a senha apPassword.
-    void begin(const char* deviceId, const char* apPassword, ILog& log);
+    void begin(bool keepAp, const char* deviceId, const char* apPassword, ILog& log);
     void apply(WifiCommand command, const char* ssid, const char* password);
     // true só quando conectado à rede pedida no último Connect.
     bool connected() const;
