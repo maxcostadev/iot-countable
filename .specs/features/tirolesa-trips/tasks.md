@@ -256,10 +256,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C65, C66 e C67
-- [ ] Cada faixa testada nos dois limites e um passo fora deles
-- [ ] Test count: ≥ 8 testes passam
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_device_config`
+- [x] Testes nomeados nas Checks C65, C66 e C67
+- [x] Cada faixa testada nos dois limites e um passo fora deles
+- [x] Test count: ≥ 8 testes passam
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_device_config`
 
 **Tests**: unit
 **Gate**: quick
