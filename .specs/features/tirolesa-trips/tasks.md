@@ -212,12 +212,12 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C57 e C60
-- [ ] Com `debounceMs` = 50, pulsos de 10 e 49 ms não viram corte; 50 e 200 ms viram exatamente um corte cada, com o instante da abertura
-- [ ] Repique no fechamento (aberto-fechado-aberto em menos de 50 ms) não gera segundo corte
-- [ ] Funciona através da volta do `millis()`
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter`
-- [ ] Test count: ≥ 4 testes passam
+- [x] Testes nomeados nas Checks C57 e C60
+- [x] Com `debounceMs` = 50, pulsos de 10 e 49 ms não viram corte; 50 e 200 ms viram exatamente um corte cada, com o instante da abertura
+- [x] Repique no fechamento (aberto-fechado-aberto em menos de 50 ms) não gera segundo corte
+- [x] Funciona através da volta do `millis()`
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter`
+- [x] Test count: ≥ 4 testes passam
 
 **Tests**: unit
 **Gate**: quick
