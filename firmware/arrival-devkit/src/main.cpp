@@ -1,5 +1,114 @@
+// Chegada (ESP32 DevKit): fotocélula e LoRa no superloop; o portal roda na própria task.
+// A chegada não chama a API (CFG-13).
 #include <Arduino.h>
+#include <esp_system.h>
 
-void setup() {}
+#include "arrival_machine.h"
+#include "beam_input.h"
+#include "config.h"
+#include "lora_radio.h"
+#include "nvs_config.h"
+#include "portal_server.h"
+#include "reliable_sender.h"
 
-void loop() {}
+namespace {
+
+NvsConfigStore store;
+BeamInput beamInput;
+LoraRadio radio;
+ReliableSender sender;
+SharedLog* logger;
+BeamFilter* filter;
+ArrivalMachine* machine;
+uint16_t networkId;
+bool awaitingAck = false;
+
+DeviceConfig defaultConfig() {
+    DeviceConfig d = DeviceConfig();
+    strlcpy(d.deviceId, DEVICE_ID, sizeof(d.deviceId));
+    d.networkId = NETWORK_ID;
+    d.tripTimeoutMs = TRIP_TIMEOUT_MS;
+    d.groupWindowMs = GROUP_WINDOW_MS;
+    d.beamDebounceMs = BEAM_DEBOUNCE_MS;
+    strlcpy(d.portalUser, PORTAL_USER, sizeof(d.portalUser));
+    strlcpy(d.portalPassword, PORTAL_PASSWORD, sizeof(d.portalPassword));
+    strlcpy(d.apPassword, AP_PASSWORD, sizeof(d.apPassword));
+    return d;
+}
+
+const char* resetReason() {
+    switch (esp_reset_reason()) {
+        case ESP_RST_POWERON: return "power on";
+        case ESP_RST_EXT: return "external pin";
+        case ESP_RST_SW: return "software";
+        case ESP_RST_PANIC: return "panic";
+        case ESP_RST_INT_WDT:
+        case ESP_RST_TASK_WDT:
+        case ESP_RST_WDT: return "watchdog";
+        case ESP_RST_BROWNOUT: return "brownout";
+        case ESP_RST_DEEPSLEEP: return "deep sleep";
+        default: return "unknown";
+    }
+}
+
+void handleBeam(uint32_t cutAtMs) {
+    logger->log("beam");
+    const ArrivalAction action = machine->onBeam(cutAtMs);
+    if (action.type == ArrivalActionType::SendArrived) {
+        sender.send(action.frame, millis());
+        awaitingAck = true;
+    }
+}
+
+void handleFrame(const Frame& frame) {
+    if (frame.type == FRAME_DEPART) {
+        logger->log("lora rx DEPART");
+        radio.transmit(machine->onDepart(frame.seq, millis()).frame);
+    } else if (frame.type == FRAME_ACK) {
+        sender.onAck(frame.seq);
+    }
+}
+
+}  // namespace
+
+void setup() {
+    Serial.begin(115200);
+    logger = new SharedLog();
+    char line[48];
+    snprintf(line, sizeof(line), "boot: reason=%s", resetReason());
+    logger->log(line);
+
+    const DeviceConfig defaults = defaultConfig();
+    const DeviceConfig config = loadConfig(store, defaults);
+    networkId = config.networkId;
+    filter = new BeamFilter(config.beamDebounceMs);
+    machine = new ArrivalMachine(config.networkId, config.tripTimeoutMs, config.groupWindowMs,
+                                 *logger);
+
+    beamInput.begin(PIN_BEAM);
+    radio.begin({PIN_LORA_SCK, PIN_LORA_MISO, PIN_LORA_MOSI, PIN_LORA_NSS, PIN_LORA_RST,
+                 PIN_LORA_DIO0},
+                *logger);
+    portalServerStart(
+        {config, defaults, false, PIN_BOOT_BUTTON, &store, logger, nullptr});
+}
+
+void loop() {
+    uint32_t cutAtMs;
+    while (beamInput.poll(*filter, &cutAtMs)) handleBeam(cutAtMs);
+
+    Frame frame;
+    if (radio.poll(networkId, &frame)) handleFrame(frame);
+
+    machine->tick(millis());
+
+    if (sender.poll(millis(), &frame)) {
+        logger->log("lora tx ARRIVED");
+        machine->stampDelay(&frame, millis());  // cada envio leva o atraso até agora
+        radio.transmit(frame);
+    } else if (awaitingAck && sender.gaveUp()) {
+        awaitingAck = false;
+        logger->log("lora: no ack");
+    }
+    delay(1);
+}

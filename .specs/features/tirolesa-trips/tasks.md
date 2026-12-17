@@ -626,9 +626,9 @@ T33
 
 **Done when**:
 
-- [ ] `pio run -d firmware/arrival-devkit -e esp32dev` compila sem warnings novos
-- [ ] Todas as suítes da chegada continuam passando
-- [ ] `bash scripts/check-arrival-no-api.sh` sai com 0
+- [x] `pio run -d firmware/arrival-devkit -e esp32dev` compila sem warnings novos
+- [x] Todas as suítes da chegada continuam passando
+- [x] `bash scripts/check-arrival-no-api.sh` sai com 0
 
 **Tests**: none
 **Gate**: build
