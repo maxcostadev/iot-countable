@@ -335,10 +335,10 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | BEAM-02 | P1: Ler o feixe | Design | Implementing |
 | BEAM-03 | P1: Ler o feixe | Design | Implementing |
 | RFID-01 | P1: Identificar os capacetes | Design | Implementing |
-| RFID-02 | P1: Identificar os capacetes | Design | Pending |
-| RFID-03 | P1: Identificar os capacetes | Design | Pending |
+| RFID-02 | P1: Identificar os capacetes | Design | Implementing |
+| RFID-03 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-04 | P1: Identificar os capacetes | Design | Implementing |
-| RFID-05 | P1: Identificar os capacetes | Design | Pending |
+| RFID-05 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-06 | P1: Identificar os capacetes | Design | Pending |
 | RFID-07 | P1: Identificar os capacetes | Design | Implementing |
 | ARR-01 | P1: Detectar a chegada | Design | Pending |

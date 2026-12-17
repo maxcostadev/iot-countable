@@ -383,12 +383,12 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C17 e C18
-- [ ] Leituras em -2000, 0 e +2000 ms entram; -2001 e +2001 ficam fora
-- [ ] O mesmo EPC lido 5 vezes aparece uma vez; janela sem leituras devolve 0
-- [ ] O 9º EPC é descartado e gera o log
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window`
-- [ ] Test count: ≥ 5 testes passam
+- [x] Testes nomeados nas Checks C17 e C18
+- [x] Leituras em -2000, 0 e +2000 ms entram; -2001 e +2001 ficam fora
+- [x] O mesmo EPC lido 5 vezes aparece uma vez; janela sem leituras devolve 0
+- [x] O 9º EPC é descartado e gera o log
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window`
+- [x] Test count: ≥ 5 testes passam
 
 **Tests**: unit
 **Gate**: quick
