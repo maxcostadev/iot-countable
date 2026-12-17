@@ -332,8 +332,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | DEP-05 | P1: Registrar o lançamento | Design | Pending |
 | DEP-06 | P1: Registrar o lançamento | Design | Pending |
 | BEAM-01 | P1: Ler o feixe | Design | Pending |
-| BEAM-02 | P1: Ler o feixe | Design | Pending |
-| BEAM-03 | P1: Ler o feixe | Design | Pending |
+| BEAM-02 | P1: Ler o feixe | Design | Implementing |
+| BEAM-03 | P1: Ler o feixe | Design | Implementing |
 | RFID-01 | P1: Identificar os capacetes | Design | Pending |
 | RFID-02 | P1: Identificar os capacetes | Design | Pending |
 | RFID-03 | P1: Identificar os capacetes | Design | Pending |
