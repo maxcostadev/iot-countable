@@ -355,8 +355,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | STO-01 | P1: Payload durável | Design | Implementing |
 | STO-02 | P1: Payload durável | Design | Implementing |
 | STO-03 | P1: Payload durável | Design | Pending |
-| STO-04 | P1: Payload durável | Design | Pending |
-| STO-05 | P1: Payload durável | Design | Pending |
+| STO-04 | P1: Payload durável | Design | Implementing |
+| STO-05 | P1: Payload durável | Design | Implementing |
 | STO-06 | P1: Payload durável | Design | Implementing |
 | SYNC-01 | P1: Sincronização | Design | Pending |
 | SYNC-02 | P1: Sincronização | Design | Pending |

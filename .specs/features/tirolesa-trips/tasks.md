@@ -449,10 +449,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C15, C16, C27, C28, C30
-- [ ] `fromStored(toStored(r))` devolve o mesmo registro
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json`
-- [ ] Test count: ≥ 6 testes passam
+- [x] Testes nomeados nas Checks C15, C16, C27, C28, C30
+- [x] `fromStored(toStored(r))` devolve o mesmo registro
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json`
+- [x] Test count: ≥ 6 testes passam
 
 **Tests**: unit
 **Gate**: quick
