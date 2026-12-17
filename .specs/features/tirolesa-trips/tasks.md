@@ -298,10 +298,10 @@ T33
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C71 e C72
-- [ ] Funciona através da volta do `millis()`
-- [ ] Test count: ≥ 5 testes passam
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_wifi_supervisor`
+- [x] Testes nomeados nas Checks C71 e C72
+- [x] Funciona através da volta do `millis()`
+- [x] Test count: ≥ 5 testes passam
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_wifi_supervisor`
 
 **Tests**: unit
 **Gate**: quick

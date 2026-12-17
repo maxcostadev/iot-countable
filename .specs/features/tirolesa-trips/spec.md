@@ -371,7 +371,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | SYNC-11 | P1: Sincronização | Design | Pending |
 | SYNC-12 | P1: Sincronização | Design | Pending |
 | SYNC-13 | P1: Sincronização | Design | Pending |
-| CFG-01 | P1: Configurar a placa pelo portal | Design | Pending |
+| CFG-01 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-02 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-03 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-04 | P1: Configurar a placa pelo portal | Design | Implementing |
@@ -382,7 +382,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | CFG-09 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-10 | P1: Configurar a placa pelo portal | Design | Pending |
 | CFG-11 | P1: Configurar a placa pelo portal | Design | Implementing |
-| CFG-12 | P1: Configurar a placa pelo portal | Design | Pending |
+| CFG-12 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-13 | P1: Configurar a placa pelo portal | Design | Pending |
 | CLK-01 | P1: Hora certa na partida | Design | Pending |
 | CLK-02 | P1: Hora certa na partida | Design | Pending |
@@ -393,7 +393,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | PWR-04 | P1: Alimentar as placas | Design | Pending |
 | PWR-05 | P1: Alimentar as placas | Design | Pending |
 | PWR-06 | P1: Alimentar as placas | Design | Pending |
-| EDGE-01 | Edge Cases | Design | Pending |
+| EDGE-01 | Edge Cases | Design | Implementing |
 | EDGE-02 | Edge Cases | Design | Implementing |
 | EDGE-03 | Edge Cases | Design | Pending |
 | EDGE-04 | Edge Cases | Design | Pending |
