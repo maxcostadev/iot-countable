@@ -1,0 +1,23 @@
+[
+  {
+    "file": "firmware/departure-ta7670e/lib/core/beam_filter.cpp",
+    "old": "if (!lasted(nowMs)) return;",
+    "new": "if (open_ && !lasted(nowMs)) return;",
+    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_beam_filter",
+    "label": "beam rearms on any closure, ignoring the debounce"
+  },
+  {
+    "file": "firmware/departure-ta7670e/lib/core/trip_queue.cpp",
+    "old": "std::sort(seqs_.begin(), seqs_.end());",
+    "new": "/* sem ordenar */",
+    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_trip_queue",
+    "label": "queue not sorted by seq after restart"
+  },
+  {
+    "file": "firmware/departure-ta7670e/lib/core/reliable_sender.cpp",
+    "old": "if (seq == frame_.seq) active_ = false;",
+    "new": "(void)seq; active_ = false;",
+    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender",
+    "label": "ACK of any seq stops the resend"
+  }
+]
