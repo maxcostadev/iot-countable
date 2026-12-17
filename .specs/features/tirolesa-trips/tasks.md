@@ -531,8 +531,8 @@ T33
 
 **Done when**:
 
-- [ ] `pio run -d firmware/arrival-devkit -e esp32dev` compila
-- [ ] As suítes da chegada continuam passando
+- [x] `pio run -d firmware/arrival-devkit -e esp32dev` compila
+- [x] As suítes da chegada continuam passando
 
 **Tests**: none
 **Gate**: build
