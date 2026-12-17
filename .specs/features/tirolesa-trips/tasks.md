@@ -126,9 +126,9 @@ T33
 
 **Done when**:
 
-- [ ] `pio run -d firmware/arrival-devkit -e esp32dev` compila
-- [ ] `pio test -d firmware/arrival-devkit -e native -f test_smoke -a test_smoke_runs` passa
-- [ ] Test count: 1 teste passa
+- [x] `pio run -d firmware/arrival-devkit -e esp32dev` compila
+- [x] `pio test -d firmware/arrival-devkit -e native -f test_smoke -a test_smoke_runs` passa
+- [x] Test count: 1 teste passa
 
 **Tests**: unit
 **Gate**: quick
