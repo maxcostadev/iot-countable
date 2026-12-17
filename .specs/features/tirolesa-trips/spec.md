@@ -380,7 +380,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | CFG-07 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-08 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-09 | P1: Configurar a placa pelo portal | Design | Implementing |
-| CFG-10 | P1: Configurar a placa pelo portal | Design | Pending |
+| CFG-10 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-11 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-12 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-13 | P1: Configurar a placa pelo portal | Design | Pending |
