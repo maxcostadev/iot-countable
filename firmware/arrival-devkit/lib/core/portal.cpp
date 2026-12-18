@@ -53,6 +53,58 @@ std::string form(const char* action, const std::string& fields, const char* butt
            "<p><button>" + button + "</button></p></form>";
 }
 
+const char* const NO_MEASURE = "sem medição";
+
+std::string seconds(uint32_t ms) {  // `31,4 s`
+    const uint32_t tenths = (ms + 50) / 100;
+    return number(tenths / 10) + "," + number(tenths % 10) + " s";
+}
+
+std::string age(uint32_t nowMs, uint32_t thenMs) {  // `há 3 s`
+    return "há " + number((nowMs - thenMs) / 1000) + " s";
+}
+
+std::string measurementsSection(const Measurements& m, bool departure) {
+    std::string html = "<h2>Medições</h2>";
+    if (departure) {
+        html += "<p>Última viagem: " + (m.hasTripDuration ? seconds(m.tripDurationMs) : NO_MEASURE) +
+                "</p>";
+    }
+    html += "<p>Cortes do feixe: ";
+    if (m.cuts.empty()) html += NO_MEASURE;
+    else {
+        html += "</p><ul>";
+        for (const MeasuredCut& c : m.cuts) {
+            html += "<li>" + number(c.durationMs) + " ms: " + (c.counted ? "contou" : "não contou") +
+                    "</li>";
+        }
+        html += "</ul><p>";
+    }
+    html += "</p>";
+    if (departure) {
+        html += "<p>Tags lidas: ";
+        if (m.tags.empty()) html += NO_MEASURE;
+        else {
+            html += "</p><ul>";
+            for (const MeasuredTag& t : m.tags) {
+                html += "<li>" + escapeHtml(t.epc) + " (" + age(m.nowMs, t.lastMs) + ")</li>";
+            }
+            html += "</ul><p>";
+        }
+        html += "</p><p>Leitor: " +
+                std::string(m.readerResponding ? "respondendo" : "sem resposta") + "</p>";
+    }
+    html += "<p>Sinal LoRa: ";
+    if (m.hasSignal) {
+        char dbm[16];
+        snprintf(dbm, sizeof(dbm), "%d", m.signalDbm);
+        html += std::string(dbm) + " dBm (" + age(m.nowMs, m.signalMs) + ")";
+    } else {
+        html += NO_MEASURE;
+    }
+    return html + "</p>";
+}
+
 const char* const BACK = "<p><a href=\"/\">Voltar</a></p>";
 
 }  // namespace
@@ -123,6 +175,8 @@ std::string Portal::statusPage(const PortalStatus& status) {
         }
     }
 
+    html += measurementsSection(status.measurements, departure_);
+
     html += "<h2>Rede Wi-Fi</h2>" +
             form("/wifi",
                  input("SSID", "ssid", saved.ssid) + passwordInput("Senha", "password"),
@@ -137,6 +191,7 @@ std::string Portal::statusPage(const PortalStatus& status) {
     if (departure_) {
         fields += input("Potência do leitor (dBm)", "rfid_tx_power_dbm",
                         number(saved.rfidTxPowerDbm));
+        fields += input("Janela das tags (ms)", "rfid_window_ms", number(saved.rfidWindowMs));
     }
     fields += input("Usuário do portal", "portal_user", saved.portalUser) +
               passwordInput("Senha do portal", "portal_password") +

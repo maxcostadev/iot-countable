@@ -29,6 +29,7 @@ static DeviceConfig defaults() {
     c.groupWindowMs = 3000;
     c.beamDebounceMs = 50;
     c.rfidTxPowerDbm = 26;
+    c.rfidWindowMs = 2000;
     strcpy(c.portalUser, "admin");
     strcpy(c.portalPassword, "segredo-portal");
     strcpy(c.apPassword, "segredo-da-ap");
@@ -359,6 +360,78 @@ void test_hb06_empty_list_message_only_on_departure() {
     assertLacks(body, "Ausências");
 }
 
+static Measurements fullMeasurements() {
+    Measurements m;
+    m.nowMs = 100000;
+    m.hasTripDuration = true;
+    m.tripDurationMs = 31400;
+    m.cuts.push_back(MeasuredCut{420, true});
+    m.cuts.push_back(MeasuredCut{12, false});
+    m.tags.push_back(MeasuredTag{"E280689400004012345678", 97000});
+    m.tags.push_back(MeasuredTag{"E280689400004099999999", 80000});
+    m.readerResponding = true;
+    m.hasSignal = true;
+    m.signalDbm = -87;
+    m.signalMs = 94000;
+    return m;
+}
+
+void test_cal_page_shows_measurements() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true);
+    PortalStatus s = status();
+    s.measurements = fullMeasurements();
+    const std::string body = portal.handle(request("GET", "/"), s).body;
+    assertHas(body, "Medições");
+    assertHas(body, "31,4 s");
+    assertHas(body, "420 ms: contou");
+    assertHas(body, "12 ms: não contou");
+    assertHas(body, "E280689400004012345678 (há 3 s)");
+    assertHas(body, "E280689400004099999999 (há 20 s)");
+    assertHas(body, "Leitor: respondendo");
+    assertHas(body, "-87 dBm (há 6 s)");
+    assertLacks(body, "sem medição");
+    s.measurements.readerResponding = false;
+    assertHas(portal.handle(request("GET", "/"), s).body, "Leitor: sem resposta");
+}
+
+void test_cal06_missing_measurements_and_arrival_page() {
+    MemConfigStore store;
+    Portal departure(store, defaults(), true);
+    const std::string empty = departure.handle(request("GET", "/"), status()).body;
+    assertHas(empty, "Última viagem: sem medição");
+    assertHas(empty, "Cortes do feixe: sem medição");
+    assertHas(empty, "Tags lidas: sem medição");
+    assertHas(empty, "Sinal LoRa: sem medição");
+
+    Portal arrival(store, defaults(), false);
+    PortalStatus s = status();
+    s.measurements = fullMeasurements();
+    const std::string body = arrival.handle(request("GET", "/"), s).body;
+    assertHas(body, "420 ms: contou");
+    assertHas(body, "-87 dBm (há 6 s)");
+    assertLacks(body, "31,4 s");
+    assertLacks(body, "Última viagem");
+    assertLacks(body, "Tags lidas");
+    assertLacks(body, "E280689400004012345678");
+    assertLacks(body, "Leitor:");
+    const std::string none = arrival.handle(request("GET", "/"), status()).body;
+    assertHas(none, "Cortes do feixe: sem medição");
+    assertHas(none, "Sinal LoRa: sem medição");
+}
+
+void test_cfg15_tag_window_field_only_on_departure() {
+    MemConfigStore store;
+    DeviceConfig saved = defaults();
+    saved.rfidWindowMs = 3500;
+    store.save(saved);
+    Portal departure(store, defaults(), true);
+    const std::string body = departure.handle(request("GET", "/"), status()).body;
+    assertHas(body, "name=\"rfid_window_ms\" value=\"3500\"");
+    Portal arrival(store, defaults(), false);
+    assertLacks(arrival.handle(request("GET", "/"), status()).body, "rfid_window_ms");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -377,6 +450,9 @@ int main(int argc, char** argv) {
     RUN(test_cfg14_page_shows_trip_totals_by_type);
     RUN(test_hb04_page_lists_absences_newest_first);
     RUN(test_hb06_empty_list_message_only_on_departure);
+    RUN(test_cal_page_shows_measurements);
+    RUN(test_cal06_missing_measurements_and_arrival_page);
+    RUN(test_cfg15_tag_window_field_only_on_departure);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
