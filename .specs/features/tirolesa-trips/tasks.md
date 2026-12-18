@@ -1401,6 +1401,15 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 **C100** - Com a janela em 500 ms, uma leitura em +501 ms fica fora; com 5000 ms, uma em +5000 ms entra (RFID-02, CFG-15)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cfg15_window_size_is_configurable`
 
+**C104** - Com a janela em 5000 ms, uma leitura 4800 ms antes do corte continua na janela depois da poda do loop (RFID-02, CFG-15)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cfg15_wide_window_keeps_reads_before_the_beam_after_prune`
+
+**C105** - Uma abertura de 30 ms depois de uma de 120 ms aparece como `não contou` (CAL-02, AC 2)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter -a test_cal02_short_opening_after_a_counted_one_is_not_counted`
+
+**C106** - O firmware usa a janela salva: com `rfid_window_ms` em 500, salvo e reiniciado, uma tag lida 1 s depois do corte não entra na viagem (CFG-15)
+Proof: walk - salvar 500 no portal da partida, reiniciar, passar o capacete e uma tag lida só ~1 s depois do corte: a viagem sai sem essa tag
+
 **C101** - `rfid_window_ms` aceita 500 e 5000, recusa 499 e 5001 com o nome do campo, e a chegada o ignora (CFG-15, AC 15)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_device_config -a test_cfg15_tag_window_range_only_on_departure`
 
@@ -1408,7 +1417,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_device_config -
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg15_tag_window_field_only_on_departure`
 
 **C103** - Uma viagem real na bancada aparece nas medições das duas páginas, com o sinal LoRa de cada lado (CAL-01..05)
-Proof: walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, leitor respondendo e dBm aparecem
+Proof: walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, leitor respondendo e dBm aparecem; fazer uma viagem com tag e outra sem, e a página da partida mostra 1 viagem com tag e 1 sem (CFG-14)
 
 ---
 

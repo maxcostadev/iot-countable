@@ -160,6 +160,16 @@ void test_cfg15_window_size_is_configurable() {
     TEST_ASSERT_EQUAL_STRING("AA04", list.tags[0]);
 }
 
+void test_cfg15_wide_window_keeps_reads_before_the_beam_after_prune() {
+    EventLog log;
+    TagWindow wide(log, 5000);
+    TagList list;
+    wide.add("AA01", BEAM - 4800);
+    wide.prune(BEAM);  // o loop poda a cada volta, depois do tick
+    TEST_ASSERT_EQUAL_UINT(1, wide.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_STRING("AA01", list.tags[0]);
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -172,6 +182,7 @@ int main(int argc, char** argv) {
     RUN(test_edge02_window_across_millis_rollover);
     RUN(test_cal03_last_five_distinct_tags);
     RUN(test_cfg15_window_size_is_configurable);
+    RUN(test_cfg15_wide_window_keeps_reads_before_the_beam_after_prune);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
