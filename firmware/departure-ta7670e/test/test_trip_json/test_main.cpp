@@ -22,7 +22,7 @@ void tearDown() {}
 static const int64_t EPOCH = 1793898000;  // 2026-11-05T14:00:00-03:00
 static const uint32_t BOOT = 7;
 #define ID "3f2b8c1a-9d4e-4f6a-8b2c-1a2b3c4d5e6f"
-#define ZERO "0000-00-00T00:00:00-03:00"
+#define UNKNOWN "1970-01-01T00:00:00-03:00"
 
 static TripRecord record(uint32_t bootId, int64_t startEpoch, int64_t endEpoch) {
     TripRecord r = {};
@@ -66,15 +66,40 @@ void test_rfid04_body_has_passengers_and_record_keeps_uppercase_tags() {
     TripClock clock(log, BOOT);
     TEST_ASSERT_EQUAL_STRING(
         "{\"id\":\"" ID "\",\"start\":\"2026-11-05T14:00:00-03:00\","
-        "\"end\":\"2026-11-05T14:00:30-03:00\",\"passengers\":2}",
+        "\"end\":\"2026-11-05T14:00:30-03:00\",\"passengers\":2,\"identified\":true}",
         body(r, clock).c_str());
 }
 
-void test_rfid05_no_tags_gives_zero_passengers() {
+void test_rfid05_no_tags_gives_one_passenger() {
     EventLog log;
     TripClock clock(log, BOOT);
     const std::string out = body(record(BOOT, EPOCH, EPOCH + 30), clock);
-    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"passengers\":0}"));
+    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"passengers\":1,"));
+    TEST_ASSERT_NULL(strstr(out.c_str(), "tags"));
+}
+
+void test_rfid09_identified_tells_trips_with_and_without_tag() {
+    EventLog log;
+    TripClock clock(log, BOOT);
+    TripRecord with = record(BOOT, EPOCH, EPOCH + 30);
+    with.tags.count = 1;
+    strcpy(with.tags.tags[0], "E2801170200012345678ABCD");
+    const std::string a = body(with, clock);
+    TEST_ASSERT_NOT_NULL(strstr(a.c_str(), "\"passengers\":1,\"identified\":true}"));
+    const std::string b = body(record(BOOT, EPOCH, EPOCH + 30), clock);
+    TEST_ASSERT_NOT_NULL(strstr(b.c_str(), "\"passengers\":1,\"identified\":false}"));
+}
+
+void test_sto05_unknown_time_is_1970_plus_duration() {
+    EventLog log;
+    TripClock clock(log, BOOT);
+    TripRecord r = record(BOOT - 1, 0, 0);  // outro boot, sem hora gravada
+    r.startMs = 10000;
+    r.endMs = 100000;  // 90 s
+    TEST_ASSERT_EQUAL_STRING(
+        "{\"id\":\"" ID "\",\"start\":\"" UNKNOWN "\","
+        "\"end\":\"1970-01-01T00:01:30-03:00\",\"passengers\":1,\"identified\":false}",
+        body(r, clock).c_str());
 }
 
 void test_sto04_converts_millis_after_time_same_boot() {
@@ -93,13 +118,13 @@ void test_sto05_unconvertible_field_is_zeroed_other_kept() {
     clock.fromNtp(EPOCH, 160000);
     // outro boot, só o end com hora
     std::string out = body(record(BOOT - 1, 0, EPOCH), clock);
-    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"start\":\"" ZERO "\""));
+    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"start\":\"" UNKNOWN "\""));
     TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"end\":\"2026-11-05T14:00:00-03:00\""));
     // mesmo boot, rodada sem hora válida
     TripClock noTime(log, BOOT);
     out = body(record(BOOT, EPOCH, 0), noTime);
     TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"start\":\"2026-11-05T14:00:00-03:00\""));
-    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"end\":\"" ZERO "\""));
+    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"end\":\"2026-11-05T14:00:30-03:00\""));  // início + duração
 }
 
 void test_sto06_stored_epoch_used_in_later_boot() {
@@ -158,7 +183,9 @@ int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
     RUN(test_rfid04_body_has_passengers_and_record_keeps_uppercase_tags);
-    RUN(test_rfid05_no_tags_gives_zero_passengers);
+    RUN(test_rfid05_no_tags_gives_one_passenger);
+    RUN(test_rfid09_identified_tells_trips_with_and_without_tag);
+    RUN(test_sto05_unknown_time_is_1970_plus_duration);
     RUN(test_sto04_converts_millis_after_time_same_boot);
     RUN(test_sto05_unconvertible_field_is_zeroed_other_kept);
     RUN(test_sto06_stored_epoch_used_in_later_boot);

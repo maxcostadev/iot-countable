@@ -15,7 +15,6 @@ struct RtcReading {
 class TripClock {
 public:
     static const uint32_t RTC_WRITE_MS = 3600000;
-    static const char* const ZERO_ISO;
 
     // bootId = boot em curso: só os millis dele podem ser convertidos.
     TripClock(ILog& log, uint32_t bootId) : log_(log), bootId_(bootId) {}

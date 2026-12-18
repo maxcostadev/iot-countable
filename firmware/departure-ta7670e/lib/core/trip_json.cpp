@@ -14,28 +14,30 @@ void addTags(JsonDocument& doc, const TagList& tags) {
     for (uint8_t i = 0; i < tags.count; ++i) array.add(tags.tags[i]);
 }
 
-void isoField(int64_t stored, uint32_t eventMillis, uint32_t bootId, const TripClock& clock,
-              char out[26]) {
-    const int64_t epoch = stored != 0 ? stored : clock.toEpoch(eventMillis, bootId);
-    if (epoch != 0) {
-        TripClock::formatIso(epoch, out);
-    } else {
-        memcpy(out, TripClock::ZERO_ISO, 26);
-    }
+// 1970-01-01T00:00:00-03:00 (STO-05)
+const int64_t UNKNOWN_EPOCH = 3 * 3600;
+
+int64_t epochOf(int64_t stored, uint32_t eventMillis, uint32_t bootId, const TripClock& clock) {
+    return stored != 0 ? stored : clock.toEpoch(eventMillis, bootId);
 }
 }  // namespace
 
 size_t toBody(const TripRecord& record, const TripClock& clock, char* out, size_t cap) {
-    char start[26];
-    char end[26];
-    isoField(record.startEpoch, record.startMs, record.bootId, clock, start);
-    isoField(record.endEpoch, record.endMs, record.bootId, clock, end);
+    int64_t start = epochOf(record.startEpoch, record.startMs, record.bootId, clock);
+    int64_t end = epochOf(record.endEpoch, record.endMs, record.bootId, clock);
+    if (start == 0) start = UNKNOWN_EPOCH;
+    if (end == 0) end = start + (record.endMs - record.startMs) / 1000;
+    char startIso[26];
+    char endIso[26];
+    TripClock::formatIso(start, startIso);
+    TripClock::formatIso(end, endIso);
 
     JsonDocument doc;
     doc["id"] = record.id;
-    doc["start"] = start;
-    doc["end"] = end;
-    doc["passengers"] = record.tags.count;  // os EPCs ficam só no registro local
+    doc["start"] = startIso;
+    doc["end"] = endIso;
+    doc["passengers"] = record.tags.count > 0 ? record.tags.count : 1;  // os EPCs ficam só no registro local
+    doc["identified"] = record.tags.count > 0;
     return writeJson(doc, out, cap);
 }
 
