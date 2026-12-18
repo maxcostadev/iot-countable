@@ -58,7 +58,7 @@ Action DepartureMachine::tick(uint32_t nowMs, const TagWindow& window, const Tri
 
     const uint32_t elapsed = nowMs - trip_.startMs;
     // As tags são colhidas quando a janela fecha: um ARRIVED tardio não as acharia mais.
-    if (!tagsCollected_ && elapsed >= TagWindow::WINDOW_MS) {
+    if (!tagsCollected_ && elapsed >= window.windowMs()) {
         window.collect(trip_.startMs, &trip_.tags);
         tagsCollected_ = true;
     }

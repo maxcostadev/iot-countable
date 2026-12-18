@@ -926,10 +926,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C96 e C100
-- [ ] Com 2000 ms, os testes atuais da janela e da `DepartureMachine` passam com as mesmas asserções
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window; pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
-- [ ] Test count: ≥ 9 testes passam em `test_tag_window`
+- [x] Testes nomeados nas Checks C96 e C100
+- [x] Com 2000 ms, os testes atuais da janela e da `DepartureMachine` passam com as mesmas asserções
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window; pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
+- [x] Test count: ≥ 9 testes passam em `test_tag_window`
 
 **Tests**: unit
 **Gate**: quick

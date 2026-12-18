@@ -118,6 +118,48 @@ void test_edge02_window_across_millis_rollover() {
     TEST_ASSERT_EQUAL_STRING("AA03", list.tags[1]);
 }
 
+void test_cal03_last_five_distinct_tags() {
+    EventLog log;
+    TagWindow window(log);
+    TEST_ASSERT_EQUAL_UINT(0, window.lastTags().size());
+    window.add("AA01", 1000);
+    window.add("AA02", 1100);
+    window.add("AA03", 1200);
+    window.add("AA04", 1300);
+    window.add("AA01", 1400);  // repetida: sobe para o começo, sem duplicar
+    window.add("AA05", 1500);
+    window.add("AA06", 1600);  // empurra AA02, a lida há mais tempo
+    window.prune(900000);      // as leituras da janela saem, a lista de tags fica
+    const std::vector<TagSeen> last = window.lastTags();
+    TEST_ASSERT_EQUAL_UINT(5, last.size());
+    const char* want[] = {"AA06", "AA05", "AA01", "AA04", "AA03"};
+    const uint32_t at[] = {1600, 1500, 1400, 1300, 1200};
+    for (size_t i = 0; i < 5; ++i) {
+        TEST_ASSERT_EQUAL_STRING(want[i], last[i].epc);
+        TEST_ASSERT_EQUAL_UINT32(at[i], last[i].lastMs);
+    }
+}
+
+void test_cfg15_window_size_is_configurable() {
+    EventLog log;
+    TagList list;
+
+    TagWindow narrow(log, 500);
+    TEST_ASSERT_EQUAL_UINT32(500, narrow.windowMs());
+    narrow.add("AA01", BEAM + 500);
+    narrow.add("AA02", BEAM + 501);
+    TEST_ASSERT_EQUAL_UINT(1, narrow.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_STRING("AA01", list.tags[0]);
+
+    TagWindow wide(log, 5000);
+    TEST_ASSERT_EQUAL_UINT32(5000, wide.windowMs());
+    wide.add("AA03", BEAM - 5001);
+    wide.add("AA04", BEAM + 5000);
+    wide.add("AA05", BEAM + 5001);
+    TEST_ASSERT_EQUAL_UINT(1, wide.collect(BEAM, &list));
+    TEST_ASSERT_EQUAL_STRING("AA04", list.tags[0]);
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -128,6 +170,8 @@ int main(int argc, char** argv) {
     RUN(test_rfid08_at_most_two_passengers);
     RUN(test_prune_drops_reads_older_than_4000ms);
     RUN(test_edge02_window_across_millis_rollover);
+    RUN(test_cal03_last_five_distinct_tags);
+    RUN(test_cfg15_window_size_is_configurable);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
