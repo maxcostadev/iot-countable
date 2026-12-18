@@ -1,7 +1,8 @@
 # Tirolesa Trip Tracker (partida Wi-Fi + RFID, chegada LoRa) Specification
 
-**Status**: revisão 6 (2026-12-17), aprovada. Acrescenta o portal de configuração nas duas placas, no modelo de roteador: rede própria sempre ligada, página com login, SSID/senha da rede e parâmetros (CFG-01..13, substitui WIFI-01..03 e o WiFiManager). O resto é a revisão 5.
-**Approved**: 2026-12-17 - user: "pode implementar o que ta na spec"
+**Status**: revisão 7 (2026-12-18), aprovada. Separa as viagens com tag e sem tag, e a viagem sem tag conta 1 passageiro (RFID-05, RFID-09, RFID-10, CFG-14), troca a hora zerada por `1970-01-01T00:00:00-03:00` (STO-05) e registra as ausências de heartbeat na página da partida (HB-01..10). O resto é a revisão 6 com o contrato de produção da API.
+**Approved**: 2026-12-18 - user: "aprovada"
+**Previous approval**: 2026-12-17 - user: "pode implementar o que ta na spec" (revisão 6, substituída pela revisão 7)
 **Previous approval**: 2026-12-17 - user: "aprovado" (revisão 5, substituída pela revisão 6)
 
 ## Problem Statement
@@ -32,6 +33,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Leitor RFID na chegada | Decisão do usuário: leitor só na partida |
 | Leitor 125 kHz (RDM6300) | Lê a 2–5 cm, uma tag por vez; o usuário escolheu UHF |
 | OTA, GPS, SMS | Fora do MVP |
+| Aviso ativo de ausência (mensagem, e-mail, som) | O pedido é consulta na página |
+| Mudança na API para viagem repetida ou atrasada | Usuário, 2026-12-18: "Se estamos mandando um UUID a API nao vai deixar registrar duas vezes"; "a API sempre ira aceitar viagens com dados validos" |
 | Painel solar, bateria e controlador de carga (partida e chegada) | Projeto de energia fora deste repositório; esta spec só exige 12 V na entrada das duas placas. A spec `chegada-energia-solar` foi apagada pelo usuário em 2026-12-17 |
 | Firmware antigo da raiz (`src/`, `include/`, `test/`, `platformio.ini`) | Será apagado; os dois firmwares novos vivem em `firmware/` |
 
@@ -50,9 +53,9 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Região e potência do R200 | região US 902–928 MHz (a mais próxima da faixa Anatel 902–907,5 / 915–928); potência inicial 26 dBm em `RFID_TX_POWER_DBM`, ajustável na instalação | o módulo cobre 860–960 MHz e precisa ser travado na faixa brasileira; se o R200 permitir excluir 907,5–915 MHz, o Design faz isso | n |
 | Máximo de passageiros | 2 por lançamento; com mais EPCs na janela, ficam os 2 lidos primeiro e o log registra `rfid: tag overflow` | usuário, 2026-12-17: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa". A escolha de quais 2 é o padrão do design | y |
 | Janela das tags | de 2000 ms antes até 2000 ms depois do primeiro corte do feixe | usuário: window=pm2 | y |
-| Corte sem tag lida | `"passengers": 0`; a API decide | usuário: no_tag=count_zero. **Conflito a decidir**: a API de produção responde 422 a `passengers` menor que 1 (conferido em 2026-12-18) e a viagem vai para `deadletter` | n |
+| Viagem sem tag lida | é registrada e enviada com `"passengers": 1`, o mínimo, e com o tipo "sem tag" | usuário, 2026-12-18: "podemos registrar uma viagem sem tag sendo de 1 passageiro no minimo" | y |
 | Formato do EPC | hexadecimal maiúsculo, sem separadores (ex.: `E2801170200012345678ABCD`) | padrão de mercado para EPC Gen2 | n |
-| Contrato da API | base `https://beachdunnas-gestur-api.vercel.app`; `POST /tirolesa/devices/heartbeat` sem corpo, 204; `POST /tirolesa/trips` com `id`, `start`, `end`, `passengers` | usuário, 2026-12-18: "Ajuste conforme essas informações aqui da API que sao de produção". A API não conhece `tags` | y |
+| Contrato da API | base `https://beachdunnas-gestur-api.vercel.app`; `POST /tirolesa/devices/heartbeat` sem corpo, 204; `POST /tirolesa/trips` com `id`, `start`, `end`, `passengers`, mais `identified` (RFID-09) | usuário, 2026-12-18: "Ajuste conforme essas informações aqui da API que sao de produção". A API não conhece `tags` | y |
 | Portal de configuração | Nas duas placas, modelo de roteador: rede própria `<DEVICE_ID>-setup` sempre ligada com a senha `AP_PASSWORD` do `config.h`; página em `http://192.168.4.1` e no IP da placa na rede configurada; login `PORTAL_USER` (padrão `admin`) e `PORTAL_PASSWORD` do `config.h` | usuário: "eu preciso que esse portal de configuração esteja disponivel nos dois esp32"; "parecido quando a gente configura um roteador colocando o SSID da rede e senha"; proposta aceita: "tudo ok" | y |
 | Campos do portal | SSID e senha da rede; `DEVICE_ID`, `NETWORK_ID`, `TRIP_TIMEOUT_MS`, `GROUP_WINDOW_MS`, `BEAM_DEBOUNCE_MS`; `RFID_TX_POWER_DBM` só na partida; usuário e senha do login e senha da rede própria | proposta aceita pelo usuário ("tudo ok") | y |
 | Onde ficam os valores do portal | NVS da placa, por cima dos padrões do `config.h`; sobrevivem ao interruptor | proposta aceita pelo usuário | y |
@@ -63,12 +66,16 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Segurança do portal | HTTP sem certificado; a senha viaja protegida pelo WPA2 da rede própria; quem está na rede da tirolesa e sabe o login abre a página | proposta aceita pelo usuário ("tudo ok") | y |
 | Wi-Fi caído | após 5 rodadas seguidas com falha, desliga e religa o Wi-Fi | usuário: wifi_fail=reconnect | y |
 | Janela de agrupamento | 3000 ms na partida e na chegada | usuário | y |
-| Timeout de chegada | 20 s, configurável (`TRIP_TIMEOUT_MS`) | usuário (valor de bancada) | y |
+| Timeout de chegada | padrão de 20 s no `config.h`, ajustado na instalação pelo portal das duas placas (`TRIP_TIMEOUT_MS`, 5000–600000 ms, CFG-05) | usuário, 2026-12-18: "coloque isso pra ser setado como configuração no portal, pois quando formos instalar no local teremos melhor noção de quanto tempo setar". O campo já existe | y |
+| Tipo da viagem na API | campo `"identified"`: `true` com pelo menos 1 tag lida, `false` sem nenhuma. A API ignora o campo até ser ajustada para guardá-lo | usuário, 2026-12-18: opção "Enviar o tipo à API" | y |
+| Cadeira com um capacete com tag e outro sem | viagem com tag, `"passengers": 1`; a placa não tem como perceber o segundo passageiro | a contagem vem só das tags; `passengers` é sempre um mínimo | n |
+| Total de cada tipo | a página da partida mostra quantas viagens foram com tag e quantas sem tag desde que a placa ligou | usuário, 2026-12-18: opção "Enviar o tipo à API", que inclui o total de cada tipo na página | y |
 | Timeout estourado | viagem incompleta só no log local, não enviada | usuário | y |
 | Chegada sem viagem aberta | ignora e registra no log | usuário | y |
 | Partida com viagem aberta | ignora e registra no log | usuário | y |
 | Hora | DS3231 com CR2032 só na partida dá a hora no boot; o NTP (`pool.ntp.br`) ajusta o DS3231 quando há Wi-Fi. Sem hora válida, a partida guarda `millis` + id do boot e converte depois | usuário confirmou DS3231 em 2026-11-09; chegada sem DS3231 desde a escolha do interruptor manual (2026-12-17) | y |
-| Hora não conversível | o campo vai como `0000-00-00T00:00:00-03:00`; a API identifica e corrige o registro. Só o campo não conversível é zerado | usuário: "mande uma string no mesmo formato necessario so que preenchida com 000000000". **Conflito a decidir**: a API de produção responde 422 à data zerada (conferido em 2026-12-18) e a viagem vai para `deadletter` | n |
+| Hora não registrada | `start` vai como `1970-01-01T00:00:00-03:00` e `end` como esse valor mais a duração medida da viagem | usuário, 2026-12-18: "procure um padrao onde a API aceite que nao seja 00000". 1970 é a data zero usual dos computadores e nunca é uma viagem real; manter a duração deixa `end` depois de `start`. A validação do campo na API aceita a data (conferido em 2026-12-18, sem criar viagem) | n |
+| Hora faltando em só um campo | não acontece: `start` e `end` são medidos no mesmo boot e convertidos juntos | código atual (`TripClock`, `DepartureMachine`) | y |
 | Armazenamento cheio | para de contar e registra no log | usuário | y |
 | Pastas | `firmware/departure-ta7670e/` e `firmware/arrival-devkit/`, cada uma um projeto PlatformIO independente (AD-001) | usuário (pastas separadas) | y |
 | Painel web | fora do escopo | usuário: "retire o dashboard do escopo ele é pra ficar fora do escopo mesmo" | y |
@@ -76,7 +83,10 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | HTTP 409 no `POST /trips` | conta como entregue e apaga da fila (`id` é UUID) | usuário confirmou | y |
 | HTTP 400/422 no `POST /trips` | move para `deadletter` e não trava a fila | usuário confirmou | y |
 | Heartbeat a cada 5 min | sai a cada 5 min mesmo com a fila vazia, contado do último heartbeat enviado | usuário: "a cada 5 minutos nos fazemos uma requisição para o heartbeat para dizer que estamos ativos" | y |
-| Ausência de heartbeat | a API registra o aviso quando passam mais de 5 min sem heartbeat; o firmware não guarda nada sobre isso | usuário; a tolerância da API não foi informada | n |
+| Ausência de heartbeat | a placa da partida registra e mostra na página dela; a API não precisa mudar | usuário, 2026-12-18: "Vamos ver uma maneira de registrar a ausencia do heartbeat e deixar visivel no portal para consulta" | y |
+| Placa desligada | não entra na lista de ausências | usuário, 2026-12-18: opção "Não entra" | y |
+| O que conta como ausência | 5 min ou mais sem heartbeat aceito, com a última tentativa em falha | é o intervalo do heartbeat (SYNC-12); uma falha resolvida antes disso não aparece | n |
+| Ausências guardadas | as 50 mais recentes, que continuam depois de desligar a placa | limita o espaço na flash, que é da fila de viagens | n |
 | Heartbeat com a placa desligada | sem aviso de desligamento; o heartbeat para enquanto o interruptor estiver desligado e a API registra ausência | usuário: "não faremos validação, apenas desliga a placa e religa pela manhã" | y |
 | Token de autenticação da API | string na constante `API_DEVICE_KEY` do `config.h`, enviada como header `X-Device-Key` em todo request | usuário: "teremos que enviar junto a requisição um token de autenticação que ficará guardado em uma constante no arquivo de config" | y |
 | Token vazio ou placeholder | nenhum request sai; o log registra `config: API_DEVICE_KEY missing` a cada rodada; a fila acumula | usuário, 2026-12-17: "ok tudo certo" | y |
@@ -93,7 +103,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Módulo DS3231 (partida) | ZS-042 (DS3231 + EEPROM AT24C32 + suporte de CR2032); na montagem sai o circuito de carga da bateria | usuário: "chip de memoria é AT24C32" | y |
 | Janela de operação | 8h às 18h, hora local | usuário, 2026-11-13: "vamos por de 8 as 18 horas" | y |
 
-**Open questions:** viagem sem capacete lido e viagem sem hora, que a API de produção recusa (2026-12-18). Os demais padrões com `n` estão registrados e não bloqueiam.
+**Open questions:** none. Os padrões com `n` estão registrados e não bloqueiam.
 
 ---
 
@@ -145,11 +155,13 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 1. The firmware de partida SHALL ler continuamente o leitor UHF pela UART2 (RX2 = GPIO 13, TX2 = GPIO 14) e guardar cada EPC lido com o instante da leitura em `millis` (RFID-01)
 2. WHEN uma viagem é aberta THEN o firmware de partida SHALL associar a ela cada EPC lido de 2000 ms antes até 2000 ms depois do primeiro corte do feixe (RFID-02)
 3. WHEN o mesmo EPC é lido várias vezes na janela THEN o firmware de partida SHALL contá-lo uma vez só (RFID-03)
-4. WHEN a viagem é gravada THEN o firmware de partida SHALL enviar `"passengers"` com o número de EPCs distintos, sem enviar `tags`, e guardar os EPCs em hexadecimal maiúsculo no registro local (RFID-04)
-5. IF nenhum EPC é lido na janela, ou o leitor não responde THEN o firmware de partida SHALL gravar a viagem com `"passengers": 0` e nenhum EPC (RFID-05)
+4. WHEN uma viagem com pelo menos 1 EPC é gravada THEN o firmware de partida SHALL enviar `"passengers"` com o número de EPCs distintos, sem enviar `tags`, e guardar os EPCs em hexadecimal maiúsculo no registro local (RFID-04)
+5. IF nenhum EPC é lido na janela, ou o leitor não responde THEN o firmware de partida SHALL gravar e enviar a viagem com `"passengers": 1` e nenhum EPC (RFID-05)
 6. IF o `ARRIVED` chega antes do fim da janela de 2000 ms THEN o firmware de partida SHALL gravar a viagem só quando a janela terminar (RFID-06)
 7. WHEN o firmware de partida inicia THEN ele SHALL configurar o R200 na região 902–928 MHz com a potência `RFID_TX_POWER_DBM` e pôr o leitor em inventário contínuo (RFID-07)
 8. IF mais de 2 EPCs distintos são lidos na janela THEN o firmware de partida SHALL gravar a viagem com `"passengers": 2` e 2 EPCs no registro local, e registrar `rfid: tag overflow` (RFID-08)
+9. WHEN uma viagem é enviada THEN o firmware de partida SHALL incluir `"identified": true` se ela tem pelo menos 1 EPC e `"identified": false` se não tem nenhum (RFID-09)
+10. WHEN uma viagem sem EPC é concluída THEN o firmware de partida SHALL registrar `trip without tag` (RFID-10)
 
 **Independent Test**: no `native`, o agregador de tags recebe leituras simuladas com tempos controlados (antes, dentro e depois da janela, repetidas) e um parser recebe quadros de referência do leitor.
 
@@ -204,7 +216,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 2. The firmware de partida SHALL formatar `start` e `end` em ISO-8601 com offset `-03:00` (ex.: `2026-11-05T14:00:00-03:00`) (STO-02)
 3. The firmware de partida SHALL manter a fila depois de desligar no interruptor, de queda de energia e de reinício (STO-03)
 4. IF a viagem foi registrada sem hora válida THEN o firmware de partida SHALL guardar os `millis` com o id do boot e convertê-los para ISO-8601 quando a hora válida do DS3231 ou do NTP for obtida no mesmo boot, antes de enviar (STO-04)
-5. IF no envio um campo `start` ou `end` não pode ser convertido (registrado em outro boot sem hora, ou sem hora válida do DS3231 nem do NTP na rodada) THEN o firmware de partida SHALL enviar esse campo como `0000-00-00T00:00:00-03:00` e manter o outro campo com a hora real quando houver (STO-05)
+5. IF no envio a hora da viagem não pode ser convertida (registrada em outro boot sem hora, ou sem hora válida do DS3231 nem do NTP na rodada) THEN o firmware de partida SHALL enviar `start` como `1970-01-01T00:00:00-03:00` e `end` como esse valor mais a duração da viagem em segundos (ex.: 90 s = `1970-01-01T00:01:30-03:00`) (STO-05)
 6. WHEN uma viagem é gravada com hora válida THEN o firmware de partida SHALL guardar no registro o epoch de `start` e `end`, de modo que o envio num boot posterior use a hora real (STO-06)
 
 **Independent Test**: no `native`, a fila sobre um sistema de arquivos em memória grava, relê após "reinício" e remove; o formatador ISO-8601 é testado com datas fixas.
@@ -258,8 +270,32 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 11. The portal SHALL não mostrar nem aceitar `API_DEVICE_KEY` e `API_BASE_URL` (CFG-11)
 12. IF a placa não conecta à rede configurada em 30 s THEN o firmware SHALL manter a rede própria ligada e tentar de novo a cada 5 min (CFG-12)
 13. The firmware de chegada SHALL não enviar nenhum request à API (CFG-13)
+14. The página da partida SHALL mostrar o número de viagens concluídas com tag e o número de viagens concluídas sem tag desde que a placa ligou (CFG-14)
 
 **Independent Test**: na bancada, o celular entra em `<DEVICE_ID>-setup` de cada placa, abre `http://192.168.4.1`, faz login, salva o SSID da rede e um `BEAM_DEBOUNCE_MS` novo, reinicia pela página e vê os valores novos na página de status, enquanto o serial continua mostrando os cortes do feixe.
+
+---
+
+### P2: Consultar as ausências de heartbeat
+
+**User Story**: Como dono da tirolesa, quero ver na página da partida quando ela ficou sem falar com a API, e por quê.
+
+**Why P2**: A contagem funciona sem isto; a lista serve para investigar falhas de internet ou da API.
+
+**Acceptance Criteria**:
+
+1. IF passam 5 min ou mais desde o último heartbeat aceito, ou desde o boot quando ainda não houve nenhum, e a última tentativa falhou THEN o firmware de partida SHALL registrar uma ausência com início nesse instante (HB-01)
+2. WHEN um heartbeat recebe 2xx com uma ausência aberta THEN o firmware de partida SHALL encerrá-la com o instante desse heartbeat (HB-02)
+3. WHEN uma ausência é registrada THEN o firmware de partida SHALL guardar o motivo da última tentativa: `sem Wi-Fi`, `sem resposta da API`, `API respondeu <status>` ou `API não configurada` (HB-03)
+4. The página da partida SHALL listar as ausências da mais recente para a mais antiga, cada uma com início, fim, duração e motivo (HB-04)
+5. WHILE uma ausência está aberta the página da partida SHALL mostrar `em andamento` no lugar do fim (HB-05)
+6. WHILE não há ausência registrada the página da partida SHALL mostrar `Nenhuma ausência registrada` (HB-06)
+7. The firmware de partida SHALL manter as 50 ausências mais recentes depois de desligar no interruptor, apagando a mais antiga quando surge outra (HB-07)
+8. WHEN a partida liga com uma ausência que ficou aberta THEN o firmware de partida SHALL encerrá-la no instante da última tentativa que falhou antes de desligar (HB-08)
+9. IF a placa não tem hora válida para o início ou o fim THEN a página da partida SHALL mostrar `sem hora` nesse campo e manter a duração (HB-09)
+10. WHEN a hora válida é obtida no mesmo boot THEN o firmware de partida SHALL converter o início e o fim das ausências desse boot para a hora real (HB-10)
+
+**Independent Test**: no `native`, o registro recebe heartbeats aceitos e recusados com relógio simulado, reinicia sobre o sistema de arquivos em memória e gera a página; na bancada, desligar o roteador por 10 min faz surgir uma ausência com o motivo `sem Wi-Fi`.
 
 ---
 
@@ -267,7 +303,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 
 **User Story**: Como dono da tirolesa, quero que as viagens tenham hora real mesmo quando a partida liga sem Wi-Fi.
 
-**Why P1**: Sem hora no boot, as viagens da manhã sem Wi-Fi iriam com `0000-00-00T00:00:00-03:00`.
+**Why P1**: Sem hora no boot, as viagens da manhã sem Wi-Fi iriam com a data de 1970 (STO-05).
 
 **Acceptance Criteria**:
 
@@ -316,10 +352,10 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Idempotency / retry / duplicates | LORA-02..04, SYNC-06 (409 com UUID), BEAM-02 (um corte por abertura) |
 | Auth boundaries & rate limits | SYNC-03/05/11 (`X-Device-Key`), SYNC-09 (CA validada), SYNC-13, CFG-01 (senha da rede própria), CFG-02/03 (login do portal), CFG-11 (token fora do portal); rate limit N/A porque o volume é de uma viagem por vez e o portal tem um operador |
 | Concurrency / ordering | SYNC-05 (mais antiga primeiro), SYNC-10 e CFG-10 (tasks separadas), DEP-03 (uma viagem aberta), RFID-06 (grava após a janela), CFG-05 (parâmetros só no próximo boot) |
-| Data lifecycle / expiry | SYNC-06 (apaga após entrega), SYNC-07 (`deadletter`), STO-03 e STO-06 (fila e hora sobrevivem ao interruptor), CFG-08 (volta aos padrões sem apagar a fila) |
-| Observability | mensagens de log nomeadas em DEP-03, DEP-05, DEP-06, ARR-03, ARR-05, CLK-03, PWR-03, SYNC-13, EDGE-03, EDGE-04; página de status (CFG-09) |
-| External-dependency failure | SYNC-04, SYNC-08, RFID-05 (leitor mudo), CFG-12, EDGE-01, EDGE-04 (DS3231 ausente) |
-| State-transition integrity | DEP-01..05, ARR-01..05 |
+| Data lifecycle / expiry | SYNC-06 (apaga após entrega), SYNC-07 (`deadletter`), STO-03 e STO-06 (fila e hora sobrevivem ao interruptor), CFG-08 (volta aos padrões sem apagar a fila), HB-07 (50 ausências) |
+| Observability | mensagens de log nomeadas em DEP-03, DEP-05, DEP-06, ARR-03, ARR-05, CLK-03, PWR-03, SYNC-13, EDGE-03, EDGE-04, RFID-10; página de status (CFG-09, CFG-14, HB-04..06) |
+| External-dependency failure | SYNC-04, SYNC-08, HB-01..03, RFID-05 (leitor mudo), CFG-12, EDGE-01, EDGE-04 (DS3231 ausente) |
+| State-transition integrity | DEP-01..05, ARR-01..05, HB-02, HB-08 |
 
 ---
 
@@ -344,6 +380,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-06 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-07 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-08 | P1: Identificar os capacetes | Design | Implementing |
+| RFID-09 | P1: Identificar os capacetes | Specify | Pending |
+| RFID-10 | P1: Identificar os capacetes | Specify | Pending |
 | ARR-01 | P1: Detectar a chegada | Design | Implementing |
 | ARR-02 | P1: Detectar a chegada | Design | Implementing |
 | ARR-03 | P1: Detectar a chegada | Design | Implementing |
@@ -387,9 +425,20 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | CFG-11 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-12 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-13 | P1: Configurar a placa pelo portal | Design | Implementing |
+| CFG-14 | P1: Configurar a placa pelo portal | Specify | Pending |
 | CLK-01 | P1: Hora certa na partida | Design | Implementing |
 | CLK-02 | P1: Hora certa na partida | Design | Implementing |
 | CLK-03 | P1: Hora certa na partida | Design | Implementing |
+| HB-01 | P2: Consultar as ausências | Specify | Pending |
+| HB-02 | P2: Consultar as ausências | Specify | Pending |
+| HB-03 | P2: Consultar as ausências | Specify | Pending |
+| HB-04 | P2: Consultar as ausências | Specify | Pending |
+| HB-05 | P2: Consultar as ausências | Specify | Pending |
+| HB-06 | P2: Consultar as ausências | Specify | Pending |
+| HB-07 | P2: Consultar as ausências | Specify | Pending |
+| HB-08 | P2: Consultar as ausências | Specify | Pending |
+| HB-09 | P2: Consultar as ausências | Specify | Pending |
+| HB-10 | P2: Consultar as ausências | Specify | Pending |
 | PWR-01 | P1: Alimentar as placas | Design | Pending |
 | PWR-02 | P1: Alimentar as placas | Design | Pending |
 | PWR-03 | P1: Alimentar as placas | Design | Implementing |
@@ -401,7 +450,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | EDGE-03 | Edge Cases | Design | Implementing |
 | EDGE-04 | Edge Cases | Design | Implementing |
 
-**Coverage:** 73 total, 73 mapped to tasks (mapeamento nas tasks em `tasks.md`, campo Requirement e `## Checks`)
+**Coverage:** 86 total, 73 mapped to tasks, 13 unmapped (revisão 7: RFID-09, RFID-10, CFG-14, HB-01..10). RFID-05 e STO-05 mudaram e voltam às tasks
 
 ---
 
@@ -459,8 +508,11 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 - A doc da LilyGO não lista os pinos do header um a um; a pinagem nova vem dos pinos que a SimShield usa e é conferida com multímetro antes de ligar.
 - O GPIO 12 é pino de strapping: nada externo pode puxá-lo para HIGH no boot, senão a flash entra em 1,8 V e a placa não liga.
 - Módulo ZS-042: o circuito de carga estraga uma CR2032 comum e sai na montagem.
-- Viagens na fila têm o epoch gravado (STO-06), então saem com a hora real na manhã seguinte. Só uma viagem gravada sem hora (DS3231 nunca ajustado e sem NTP) vai com `0000-00-00T00:00:00-03:00`.
-- A API de produção recusa com 422 `passengers` menor que 1 e data zerada; hoje essas viagens vão para `deadletter` e não são reenviadas.
+- Viagens na fila têm o epoch gravado (STO-06), então saem com a hora real na manhã seguinte. Só uma viagem gravada sem hora (DS3231 nunca ajustado e sem NTP) vai com a data de 1970 (STO-05).
+- A API aceita a data de 1970 na validação do campo. Uma regra que compare a data com hoje só aparece ao enviar uma viagem real; a bancada confere.
+- Se o leitor falhar, todas as viagens saem como "sem tag" com 1 passageiro. O total de cada tipo na página (CFG-14) e `rfid: reader silent` mostram a falha.
+- Um corte falso na partida (alguém passando na frente do feixe) abre uma viagem e bloqueia outras até `TRIP_TIMEOUT_MS` (DEP-03). Sem chegada, ela não é enviada; quanto maior o timeout, maior o bloqueio.
+- Com `TRIP_TIMEOUT_MS` em 20 s, uma descida mais longa é perdida. O valor é ajustado nas duas placas na instalação, antes da primeira descida real.
 - O R200 anuncia 0–5 m; com a antena de 4 dBi o alcance real em capacete deve ficar em 1–3 m. A antena precisa ficar a até ~2 m dos capacetes.
 - O protocolo serial do R200 vem de fontes de terceiros; o parser só fica certo depois de conferido com o módulo na bancada.
 - Parar de contar com a fila cheia contradiz "nunca perder contagem" do `copilot-instructions.md`; decisão do usuário. ~1,5 MB de LittleFS ≈ 15 mil viagens.
@@ -477,6 +529,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 - Respostas do usuário às rodadas de perguntas (concorrência, timeout, hora, armazenamento, pastas) e: "retire o dashboard do escopo ele é pra ficar fora do escopo mesmo".
 - Fotos do pedido (LilyGO T-A7670E, Ra-01 SX1278 433 MHz, ESP32 DevKit) - non-binding - referência de hardware, não são telas.
 - Anúncio AliExpress "Módulo Leitor RFID UHF R200 com Antena", YANPODO, variante "board-4dbi antenna" - non-binding - referência de hardware, não é tela.
+- Aditivo do usuário de 2026-12-18 (viagens com e sem tag, hora não registrada, ausência de heartbeat, timeout pelo portal; palavras em `context.md`) - RFID-05, RFID-09, RFID-10, STO-05, CFG-14, HB-01..10.
 - Aditivos de 2026-11-05 (tags RFID), 2026-11-06 (T-A7670E só Wi-Fi, heartbeat de 5 min, token `X-Device-Key`).
 
 ---

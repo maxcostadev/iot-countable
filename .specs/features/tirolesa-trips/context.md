@@ -120,3 +120,13 @@ Dois firmwares independentes: partida na LilyGO T-A7670E (ESP32-WROVER-E, só Wi
 ### Contrato de produção da API (aditivo 2026-12-18)
 - Usuário: "Ajuste conforme essas informações aqui da API que sao de produção". Base `https://beachdunnas-gestur-api.vercel.app`; heartbeat a cada 5 min, sem corpo, 204; `POST /tirolesa/trips` com `id`, `start`, `end` e `passengers`.
 - Conferido na API com corpos inválidos de propósito, sem criar viagem: `tags` é ignorado; `passengers` menor que 1 e data zerada recebem 422.
+
+### Ajustes do nosso lado (aditivo 2026-12-18)
+- Viagem sem tag é descartada. Usuário: "Uma viagem so é valida se pelo menos 1 passageiro estiver sendo registrado, se pelo menos uma tag nao for lida nos descartamos a viagem e nao mandamos para a API". Substitui no_tag=count_zero.
+- Hora não registrada. Usuário: "procure um padrao onde a API aceite que nao seja 00000 veja algo que podemos usar como padrao para horas nao registradas". Conferido na API em 2026-12-18, sem criar viagem: `1970-01-01T00:00:00-03:00` passa na validação do campo; `null` recebe 422. Se a API compara `start` com `end`, isso ainda não foi conferido. Substitui a string `0000-00-00T00:00:00-03:00`.
+- Viagem repetida. Usuário: "Se estamos mandando um UUID a API nao vai deixar registrar duas vezes". Nada muda no firmware: 2xx e 409 já apagam da fila.
+- Viagem atrasada. Usuário: "Acho que o ponto 4 é irrelevante a API sempre ira aceitar viagens com dados validos". Sem requisito novo.
+- Ausência de heartbeat. Usuário: "Vamos ver uma maneira de registrar a ausencia do heartbeat e deixar visivel no portal para consulta". Registro na placa da partida, consulta na página dela.
+- Respostas de 2026-12-18 ao formulário: placa desligada nas ausências: "Não entra"; viagens descartadas: "Contador na página"; tempo máximo da viagem: "coloque isso pra ser setado como configuração no portal, pois quando formos instalar no local teremos melhor noção de quanto tempo setar" (o campo já existe no portal das duas placas, CFG-05).
+- Viagem sem tag, revista pelo usuário em 2026-12-18, antes da aprovação da revisão 7: "se existir um capacete sem tag, vamos propor o seguinte vamos categorizar dois tipos de viajem, uma com a tag sendo identificada e outra sem, onde o passageiro passou pelo feixe e foi contabilizada a viagem assim pelo menos a gente tem o registro de que a tirolesa foi usada mas nao sabemos quantos passageiros foi, podemos registrar uma viagem sem tag sendo de 1 passageiro no minimo". Substitui o descarte da viagem sem tag.
+- Resposta de 2026-12-18: como separar os dois tipos: "Enviar o tipo à API": campo `identified` no corpo e total de cada tipo na página da partida.
