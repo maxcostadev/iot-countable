@@ -1,8 +1,8 @@
 # tirolesa-trips proofs
 
-**HEAD**: f52c756
-**Tree**: clean
-**Result**: 95 pass, 14 fail; mutations 0 killed, 0 not
+**HEAD**: e23c8be
+**Tree**: dirty - firmware/arrival-devkit/test/test_beam_filter/test_main.cpp, firmware/departure-ta7670e/test/test_beam_filter/test_main.cpp, firmware/departure-ta7670e/test/test_tag_window/test_main.cpp
+**Result**: 97 pass, 15 fail; mutations 2 killed, 1 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -106,6 +106,9 @@
 | C98 | `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog -a test_cal04_responding_within_5s_of` | count unknown | - | pass |
 | C99 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cal06_missing_measurements_and_arrival` | count unknown | - | pass |
 | C100 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cfg15_window_size_is_configurable` | count unknown | - | pass |
+| C104 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cfg15_wide_window_keeps_reads_befo` | count unknown | - | pass |
+| C105 | `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter -a test_cal02_short_opening_after_a_count` | count unknown | - | pass |
+| C106 | `walk - salvar 500 no portal da partida, reiniciar, passar o capacete e uma tag lida só ~1 s depois do corte: a` | - | - | **no Walked line** |
 | C101 | `pio test -d firmware/departure-ta7670e -e native -f test_device_config -a test_cfg15_tag_window_range_only_on_` | count unknown | - | pass |
 | C102 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg15_tag_window_field_only_on_departu` | count unknown | - | pass |
 | C103 | `walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, lei` | - | - | **no Walked line** |
@@ -115,3 +118,11 @@
 | Build | `pio test -d firmware/arrival-devkit -e native` | - | - | pass |
 | Build | `bash scripts/check-shared-copies.sh` | - | - | pass |
 | Build | `bash scripts/check-arrival-no-api.sh` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| prune keeps the default 4000 ms instead of 2 * RFID_WINDOW_MS | `firmware/departure-ta7670e/lib/core/tag_window.cpp:85` | yes |
+| a new opening inherits contou from the previous one | `firmware/departure-ta7670e/lib/core/beam_filter.cpp:29` | yes |
+| firmware ignores the saved RFID_WINDOW_MS | `firmware/departure-ta7670e/src/main.cpp:310` | no |
