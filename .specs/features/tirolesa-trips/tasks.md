@@ -1416,7 +1416,7 @@ Proof: walk - fazer uma viagem simulada com uma tag na antena e recarregar as du
 
 **Settled mid-build:** máximo de 2 passageiros: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa" (RFID-08); Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
 **Contrato de produção (2026-12-18):** usuário: "Ajuste conforme essas informações aqui da API que sao de produção"; `tags` sai do corpo (RFID-04, C15, C16)
-**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned; B6 (T34–T42), HEAD 2e36d58, returned; B7 (T43–T48), HEAD 695fb72, returned
+**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned; B6 (T34–T42), HEAD 2e36d58, returned; B7 (T43–T48), HEAD 695fb72, returned; Verifier 2, HEAD f52c756, sent
 **Walk:** não feito - não há placas neste ambiente. As 12 verificações `Proof: walk` ficam para a bancada; a linha `Walked` só entra depois que forem executadas.
 
 ---
