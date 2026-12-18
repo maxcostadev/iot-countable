@@ -819,10 +819,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C79 e C80
-- [ ] Uma viagem que dá timeout não entra em nenhum dos dois totais
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
-- [ ] Test count: ≥ 18 testes passam na suíte
+- [x] Testes nomeados nas Checks C79 e C80
+- [x] Uma viagem que dá timeout não entra em nenhum dos dois totais
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
+- [x] Test count: ≥ 18 testes passam na suíte
 
 **Tests**: unit
 **Gate**: quick

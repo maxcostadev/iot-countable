@@ -67,6 +67,12 @@ Action DepartureMachine::tick(uint32_t nowMs, const TagWindow& window, const Tri
         trip_.startEpoch = clock.toEpoch(trip_.startMs, trip_.bootId);
         trip_.endEpoch = clock.toEpoch(trip_.endMs, trip_.bootId);
         state_ = State::Idle;
+        if (trip_.tags.count > 0) {
+            ++tripsWithTag_;
+        } else {
+            ++tripsWithoutTag_;
+            log_.log("trip without tag");
+        }
         Action action = makeAction(ActionType::Complete);
         action.record = trip_;
         return action;

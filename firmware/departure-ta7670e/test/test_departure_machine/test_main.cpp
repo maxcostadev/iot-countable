@@ -260,6 +260,37 @@ void test_edge02_window_and_timeout_across_millis_rollover() {
     TEST_ASSERT_EQUAL_UINT8(1, done.record.tags.count);
 }
 
+// Viagem completa em T, com ou sem a tag AA01 na janela.
+static Action completeTrip(Rig& rig, uint32_t t, bool withTag, uint16_t seq) {
+    rig.machine.onBeam(t);
+    if (withTag) rig.window.add("AA01", t + 100);
+    rig.machine.onArrived(seq, 0, t + 500);
+    return rig.tick(t + 2000);
+}
+
+void test_rfid10_completed_trip_without_tag_is_logged() {
+    Rig rig;
+    assertType(ActionType::Complete, completeTrip(rig, T0, false, 41));
+    TEST_ASSERT_TRUE(rig.logged("trip without tag"));
+
+    Rig tagged;
+    assertType(ActionType::Complete, completeTrip(tagged, T0, true, 41));
+    TEST_ASSERT_FALSE(tagged.logged("trip without tag"));
+}
+
+void test_cfg14_counts_completed_trips_by_type() {
+    Rig rig;
+    TEST_ASSERT_EQUAL_UINT32(0, rig.machine.tripsWithTag());
+    TEST_ASSERT_EQUAL_UINT32(0, rig.machine.tripsWithoutTag());
+    completeTrip(rig, T0, true, 41);
+    completeTrip(rig, T0 + 10000, false, 42);
+    completeTrip(rig, T0 + 20000, true, 43);
+    rig.machine.onBeam(T0 + 30000);  // viagem que dá timeout
+    assertType(ActionType::TimedOut, rig.tick(T0 + 30000 + TIMEOUT));
+    TEST_ASSERT_EQUAL_UINT32(2, rig.machine.tripsWithTag());
+    TEST_ASSERT_EQUAL_UINT32(1, rig.machine.tripsWithoutTag());
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -279,6 +310,8 @@ int main(int argc, char** argv) {
     RUN(test_sto06_record_stores_epochs_when_time_valid);
     RUN(test_sto04_record_without_time_has_zero_epochs);
     RUN(test_edge02_window_and_timeout_across_millis_rollover);
+    RUN(test_rfid10_completed_trip_without_tag_is_logged);
+    RUN(test_cfg14_counts_completed_trips_by_type);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
