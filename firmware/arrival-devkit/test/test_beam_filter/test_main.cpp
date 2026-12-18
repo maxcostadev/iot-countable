@@ -144,6 +144,26 @@ void test_cal02_last_cuts_with_duration_and_result() {
     TEST_ASSERT_EQUAL_INT(1, cuts.count);
 }
 
+void test_cal02_short_opening_after_a_counted_one_is_not_counted() {
+    BeamFilter filter(DEBOUNCE);
+    Cuts cuts = {0, 0};
+    // abertura de 120 ms (conta), 200 ms fechado, abertura de 30 ms (não conta)
+    filter.onEdge(true, 1000);
+    pollRange(filter, 1000, 1120, cuts);
+    filter.onEdge(false, 1120);
+    pollRange(filter, 1120, 1320, cuts);
+    filter.onEdge(true, 1320);
+    pollRange(filter, 1320, 1350, cuts);
+    filter.onEdge(false, 1350);
+    pollRange(filter, 1350, 1550, cuts);
+    const std::vector<BeamCut> last = filter.lastCuts();
+    TEST_ASSERT_EQUAL_UINT(2, last.size());
+    TEST_ASSERT_EQUAL_UINT32(30, last[0].durationMs);
+    TEST_ASSERT_FALSE(last[0].counted);
+    TEST_ASSERT_TRUE(last[1].counted);
+    TEST_ASSERT_EQUAL_INT(1, cuts.count);
+}
+
 void test_cal02_keeps_only_the_five_most_recent_cuts() {
     BeamFilter filter(DEBOUNCE);
     Cuts cuts = {0, 0};
@@ -175,6 +195,7 @@ int main(int argc, char** argv) {
     RUN(test_edge_newer_than_poll_time_is_not_a_cut);
     RUN(test_filter_across_millis_rollover);
     RUN(test_cal02_last_cuts_with_duration_and_result);
+    RUN(test_cal02_short_opening_after_a_counted_one_is_not_counted);
     RUN(test_cal02_keeps_only_the_five_most_recent_cuts);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
