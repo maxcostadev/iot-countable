@@ -13,6 +13,7 @@ void BeamFilter::settle(uint32_t nowMs) {
     } else if (armed_) {
         armed_ = false;
         pending_ = true;
+        openingCounted_ = true;
         cutMs_ = changedMs_;
     }
 }
@@ -20,6 +21,13 @@ void BeamFilter::settle(uint32_t nowMs) {
 void BeamFilter::onEdge(bool open, uint32_t atMs) {
     if (open == open_) return;
     settle(atMs);  // o nível que termina agora
+    if (open_) {
+        cuts_[next_] = {atMs - changedMs_, openingCounted_};
+        next_ = (next_ + 1) % KEPT;
+        if (count_ < KEPT) ++count_;
+    } else {
+        openingCounted_ = false;
+    }
     open_ = open;
     changedMs_ = atMs;
 }
@@ -30,4 +38,10 @@ bool BeamFilter::poll(uint32_t nowMs, uint32_t* cutAtMs) {
     pending_ = false;
     *cutAtMs = cutMs_;
     return true;
+}
+
+std::vector<BeamCut> BeamFilter::lastCuts() const {
+    std::vector<BeamCut> out;
+    for (uint8_t i = 1; i <= count_; ++i) out.push_back(cuts_[(next_ + KEPT - i) % KEPT]);
+    return out;
 }
