@@ -130,3 +130,7 @@ Dois firmwares independentes: partida na LilyGO T-A7670E (ESP32-WROVER-E, só Wi
 - Respostas de 2026-12-18 ao formulário: placa desligada nas ausências: "Não entra"; viagens descartadas: "Contador na página"; tempo máximo da viagem: "coloque isso pra ser setado como configuração no portal, pois quando formos instalar no local teremos melhor noção de quanto tempo setar" (o campo já existe no portal das duas placas, CFG-05).
 - Viagem sem tag, revista pelo usuário em 2026-12-18, antes da aprovação da revisão 7: "se existir um capacete sem tag, vamos propor o seguinte vamos categorizar dois tipos de viajem, uma com a tag sendo identificada e outra sem, onde o passageiro passou pelo feixe e foi contabilizada a viagem assim pelo menos a gente tem o registro de que a tirolesa foi usada mas nao sabemos quantos passageiros foi, podemos registrar uma viagem sem tag sendo de 1 passageiro no minimo". Substitui o descarte da viagem sem tag.
 - Resposta de 2026-12-18: como separar os dois tipos: "Enviar o tipo à API": campo `identified` no corpo e total de cada tipo na página da partida.
+
+### Medições e janela das tags (aditivo 2026-12-18)
+- Usuário: "confira que os principais ajustes de calibração e configuração estarao disponiveis no portal". Conferido: os ajustes existem; faltam as medições que orientam os valores, e a janela das tags é fixa.
+- Proposta apresentada (duração da última viagem, duração dos cortes do feixe, últimas tags e estado do leitor, sinal LoRa, janela das tags ajustável). Usuário: "pode incluir".

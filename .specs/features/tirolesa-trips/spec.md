@@ -1,7 +1,8 @@
 # Tirolesa Trip Tracker (partida Wi-Fi + RFID, chegada LoRa) Specification
 
-**Status**: revisão 7 (2026-12-18), aprovada. Separa as viagens com tag e sem tag, e a viagem sem tag conta 1 passageiro (RFID-05, RFID-09, RFID-10, CFG-14), troca a hora zerada por `1970-01-01T00:00:00-03:00` (STO-05) e registra as ausências de heartbeat na página da partida (HB-01..10). O resto é a revisão 6 com o contrato de produção da API.
-**Approved**: 2026-12-18 - user: "aprovada"
+**Status**: revisão 8 (2026-12-18), aprovada. Acrescenta as medições para calibrar (CAL-01..06) e a janela das tags ajustável pelo portal (`RFID_WINDOW_MS`, CFG-15). O resto é a revisão 7: viagens com e sem tag, hora de 1970 e ausências de heartbeat.
+**Approved**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs"
+**Previous approval**: 2026-12-18 - user: "aprovada" (revisão 7, substituída pela revisão 8)
 **Previous approval**: 2026-12-17 - user: "pode implementar o que ta na spec" (revisão 6, substituída pela revisão 7)
 **Previous approval**: 2026-12-17 - user: "aprovado" (revisão 5, substituída pela revisão 6)
 
@@ -52,15 +53,17 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Leitor RFID | YANPODO R200 UHF (EPC Gen2), variante com antena cerâmica de 4 dBi por SMA, ligado por UART TTL direto na ESP32, só na partida | usuário: "coloque na spec esse modelo de leitor de RFID" (print do anúncio); where=departure | y |
 | Região e potência do R200 | região US 902–928 MHz (a mais próxima da faixa Anatel 902–907,5 / 915–928); potência inicial 26 dBm em `RFID_TX_POWER_DBM`, ajustável na instalação | o módulo cobre 860–960 MHz e precisa ser travado na faixa brasileira; se o R200 permitir excluir 907,5–915 MHz, o Design faz isso | n |
 | Máximo de passageiros | 2 por lançamento; com mais EPCs na janela, ficam os 2 lidos primeiro e o log registra `rfid: tag overflow` | usuário, 2026-12-17: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa". A escolha de quais 2 é o padrão do design | y |
-| Janela das tags | de 2000 ms antes até 2000 ms depois do primeiro corte do feixe | usuário: window=pm2 | y |
+| Janela das tags | de `RFID_WINDOW_MS` antes até `RFID_WINDOW_MS` depois do primeiro corte do feixe; padrão 2000 ms, ajustável no portal da partida de 500 a 5000 ms | usuário: window=pm2; ajuste pelo portal aceito em 2026-12-18 ("pode incluir") | y |
+| Medições | valem desde que a placa ligou e não são gravadas; a página mostra o valor do momento em que foi aberta e é atualizada recarregando | servem para calibrar na instalação, não são histórico | n |
+| Viagem acima do tempo máximo | não é medida; para calibrar, o tempo máximo começa em 600000 ms nas duas placas e depois é reduzido | a chegada se desarma no timeout (ARR-05) | n |
 | Viagem sem tag lida | é registrada e enviada com `"passengers": 1`, o mínimo, e com o tipo "sem tag" | usuário, 2026-12-18: "podemos registrar uma viagem sem tag sendo de 1 passageiro no minimo" | y |
 | Formato do EPC | hexadecimal maiúsculo, sem separadores (ex.: `E2801170200012345678ABCD`) | padrão de mercado para EPC Gen2 | n |
 | Contrato da API | base `https://beachdunnas-gestur-api.vercel.app`; `POST /tirolesa/devices/heartbeat` sem corpo, 204; `POST /tirolesa/trips` com `id`, `start`, `end`, `passengers`, mais `identified` (RFID-09) | usuário, 2026-12-18: "Ajuste conforme essas informações aqui da API que sao de produção". A API não conhece `tags` | y |
 | Portal de configuração | Nas duas placas, modelo de roteador: rede própria `<DEVICE_ID>-setup` sempre ligada com a senha `AP_PASSWORD` do `config.h`; página em `http://192.168.4.1` e no IP da placa na rede configurada; login `PORTAL_USER` (padrão `admin`) e `PORTAL_PASSWORD` do `config.h` | usuário: "eu preciso que esse portal de configuração esteja disponivel nos dois esp32"; "parecido quando a gente configura um roteador colocando o SSID da rede e senha"; proposta aceita: "tudo ok" | y |
-| Campos do portal | SSID e senha da rede; `DEVICE_ID`, `NETWORK_ID`, `TRIP_TIMEOUT_MS`, `GROUP_WINDOW_MS`, `BEAM_DEBOUNCE_MS`; `RFID_TX_POWER_DBM` só na partida; usuário e senha do login e senha da rede própria | proposta aceita pelo usuário ("tudo ok") | y |
+| Campos do portal | SSID e senha da rede; `DEVICE_ID`, `NETWORK_ID`, `TRIP_TIMEOUT_MS`, `GROUP_WINDOW_MS`, `BEAM_DEBOUNCE_MS`; `RFID_TX_POWER_DBM` e `RFID_WINDOW_MS` só na partida; usuário e senha do login e senha da rede própria | proposta aceita pelo usuário ("tudo ok") | y |
 | Onde ficam os valores do portal | NVS da placa, por cima dos padrões do `config.h`; sobrevivem ao interruptor | proposta aceita pelo usuário | y |
 | Quando os parâmetros valem | SSID e senha da rede conectam na hora; os demais parâmetros e as credenciais do portal valem no próximo boot, e a página tem um botão "Reiniciar" | trocar timeout ou janela no meio de uma viagem aberta mudaria a regra dessa viagem | n |
-| Faixas aceitas no portal | `BEAM_DEBOUNCE_MS` 5–500; `TRIP_TIMEOUT_MS` 5000–600000; `GROUP_WINDOW_MS` 500–10000; `NETWORK_ID` 1–65535; `RFID_TX_POWER_DBM` 15–26 (faixa do R200); `DEVICE_ID` 1–24 caracteres `a-z`, `0-9` e `-`; senhas com 8–63 caracteres (mínimo do WPA2) | um valor absurdo salvo pelo celular não pode parar a contagem | n |
+| Faixas aceitas no portal | `BEAM_DEBOUNCE_MS` 5–500; `TRIP_TIMEOUT_MS` 5000–600000; `GROUP_WINDOW_MS` 500–10000; `NETWORK_ID` 1–65535; `RFID_TX_POWER_DBM` 15–26 (faixa do R200); `RFID_WINDOW_MS` 500–5000; `DEVICE_ID` 1–24 caracteres `a-z`, `0-9` e `-`; senhas com 8–63 caracteres (mínimo do WPA2) | um valor absurdo salvo pelo celular não pode parar a contagem | n |
 | Volta aos padrões | segurar o botão BOOT (GPIO 0) por 10 s com a placa ligada apaga a configuração do portal, volta ao `config.h` e reinicia; fila, `seq` e `bootId` ficam | proposta aceita pelo usuário ("tudo ok") | y |
 | Wi-Fi da chegada | entra na rede configurada só para a página ficar acessível pela rede local; nunca chama a API; sem rede no local, segue só com a rede própria | proposta aceita pelo usuário ("tudo ok") | y |
 | Segurança do portal | HTTP sem certificado; a senha viaja protegida pelo WPA2 da rede própria; quem está na rede da tirolesa e sabe o login abre a página | proposta aceita pelo usuário ("tudo ok") | y |
@@ -153,11 +156,11 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 **Acceptance Criteria**:
 
 1. The firmware de partida SHALL ler continuamente o leitor UHF pela UART2 (RX2 = GPIO 13, TX2 = GPIO 14) e guardar cada EPC lido com o instante da leitura em `millis` (RFID-01)
-2. WHEN uma viagem é aberta THEN o firmware de partida SHALL associar a ela cada EPC lido de 2000 ms antes até 2000 ms depois do primeiro corte do feixe (RFID-02)
+2. WHEN uma viagem é aberta THEN o firmware de partida SHALL associar a ela cada EPC lido de `RFID_WINDOW_MS` antes até `RFID_WINDOW_MS` depois do primeiro corte do feixe (RFID-02)
 3. WHEN o mesmo EPC é lido várias vezes na janela THEN o firmware de partida SHALL contá-lo uma vez só (RFID-03)
 4. WHEN uma viagem com pelo menos 1 EPC é gravada THEN o firmware de partida SHALL enviar `"passengers"` com o número de EPCs distintos, sem enviar `tags`, e guardar os EPCs em hexadecimal maiúsculo no registro local (RFID-04)
 5. IF nenhum EPC é lido na janela, ou o leitor não responde THEN o firmware de partida SHALL gravar e enviar a viagem com `"passengers": 1` e nenhum EPC (RFID-05)
-6. IF o `ARRIVED` chega antes do fim da janela de 2000 ms THEN o firmware de partida SHALL gravar a viagem só quando a janela terminar (RFID-06)
+6. IF o `ARRIVED` chega antes do fim da janela `RFID_WINDOW_MS` THEN o firmware de partida SHALL gravar a viagem só quando a janela terminar (RFID-06)
 7. WHEN o firmware de partida inicia THEN ele SHALL configurar o R200 na região 902–928 MHz com a potência `RFID_TX_POWER_DBM` e pôr o leitor em inventário contínuo (RFID-07)
 8. IF mais de 2 EPCs distintos são lidos na janela THEN o firmware de partida SHALL gravar a viagem com `"passengers": 2` e 2 EPCs no registro local, e registrar `rfid: tag overflow` (RFID-08)
 9. WHEN uma viagem é enviada THEN o firmware de partida SHALL incluir `"identified": true` se ela tem pelo menos 1 EPC e `"identified": false` se não tem nenhum (RFID-09)
@@ -271,8 +274,28 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 12. IF a placa não conecta à rede configurada em 30 s THEN o firmware SHALL manter a rede própria ligada e tentar de novo a cada 5 min (CFG-12)
 13. The firmware de chegada SHALL não enviar nenhum request à API (CFG-13)
 14. The página da partida SHALL mostrar o número de viagens concluídas com tag e o número de viagens concluídas sem tag desde que a placa ligou (CFG-14)
+15. WHEN o operador salva `RFID_WINDOW_MS` entre 500 e 5000 no portal da partida THEN o firmware de partida SHALL usá-lo como janela das tags a partir do próximo boot (CFG-15)
 
 **Independent Test**: na bancada, o celular entra em `<DEVICE_ID>-setup` de cada placa, abre `http://192.168.4.1`, faz login, salva o SSID da rede e um `BEAM_DEBOUNCE_MS` novo, reinicia pela página e vê os valores novos na página de status, enquanto o serial continua mostrando os cortes do feixe.
+
+---
+
+### P2: Medir para calibrar
+
+**User Story**: Como operador, quero ver no portal as medidas de uma descida real para escolher os valores dos ajustes no local.
+
+**Why P2**: Os ajustes já existem; sem as medidas, cada valor é um palpite.
+
+**Acceptance Criteria**:
+
+1. WHEN uma viagem é concluída THEN a página da partida SHALL mostrar a duração dela em segundos com uma casa decimal (ex.: `31,4 s`) (CAL-01)
+2. The página das duas placas SHALL mostrar os últimos 5 cortes do feixe, do mais recente para o mais antigo, cada um com a duração em ms e `contou` ou `não contou`, inclusive os mais curtos que `BEAM_DEBOUNCE_MS` (CAL-02)
+3. The página da partida SHALL mostrar as últimas 5 tags distintas lidas, cada uma com o EPC e há quantos segundos foi lida, mesmo fora de uma viagem (CAL-03)
+4. The página da partida SHALL mostrar `Leitor: respondendo` se chegou um quadro válido do R200 nos últimos 5000 ms, e `Leitor: sem resposta` caso contrário (CAL-04)
+5. WHEN uma mensagem LoRa válida é recebida THEN a página da placa que a recebeu SHALL mostrar a potência do sinal dela em dBm e há quantos segundos chegou (CAL-05)
+6. WHILE uma medição ainda não existe the página SHALL mostrar `sem medição` no lugar dela (CAL-06)
+
+**Independent Test**: no `native`, a página recebe medidas simuladas; na bancada, uma descida simulada mostra a duração, os cortes, a tag lida e o sinal LoRa nas páginas.
 
 ---
 
@@ -347,13 +370,13 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 
 | Dimension | Coverage |
 | --------- | -------- |
-| Input validation & bounds | LORA-05 (CRC, `NETWORK_ID`), DEP-06 (fila cheia), RFID-03 (EPC repetido), BEAM-03 (corte curto), SYNC-13 (token vazio), CFG-06 (faixas do portal) |
+| Input validation & bounds | LORA-05 (CRC, `NETWORK_ID`), DEP-06 (fila cheia), RFID-03 (EPC repetido), BEAM-03 (corte curto), SYNC-13 (token vazio), CFG-06 e CFG-15 (faixas do portal) |
 | Failure / partial-failure | STO-05, DEP-05, ARR-05, RFID-05, SYNC-04, SYNC-08, CFG-12, CLK-03, EDGE-01, EDGE-03, EDGE-04 |
 | Idempotency / retry / duplicates | LORA-02..04, SYNC-06 (409 com UUID), BEAM-02 (um corte por abertura) |
 | Auth boundaries & rate limits | SYNC-03/05/11 (`X-Device-Key`), SYNC-09 (CA validada), SYNC-13, CFG-01 (senha da rede própria), CFG-02/03 (login do portal), CFG-11 (token fora do portal); rate limit N/A porque o volume é de uma viagem por vez e o portal tem um operador |
 | Concurrency / ordering | SYNC-05 (mais antiga primeiro), SYNC-10 e CFG-10 (tasks separadas), DEP-03 (uma viagem aberta), RFID-06 (grava após a janela), CFG-05 (parâmetros só no próximo boot) |
 | Data lifecycle / expiry | SYNC-06 (apaga após entrega), SYNC-07 (`deadletter`), STO-03 e STO-06 (fila e hora sobrevivem ao interruptor), CFG-08 (volta aos padrões sem apagar a fila), HB-07 (50 ausências) |
-| Observability | mensagens de log nomeadas em DEP-03, DEP-05, DEP-06, ARR-03, ARR-05, CLK-03, PWR-03, SYNC-13, EDGE-03, EDGE-04, RFID-10; página de status (CFG-09, CFG-14, HB-04..06) |
+| Observability | mensagens de log nomeadas em DEP-03, DEP-05, DEP-06, ARR-03, ARR-05, CLK-03, PWR-03, SYNC-13, EDGE-03, EDGE-04, RFID-10; página de status (CFG-09, CFG-14, HB-04..06, CAL-01..06) |
 | External-dependency failure | SYNC-04, SYNC-08, HB-01..03, RFID-05 (leitor mudo), CFG-12, EDGE-01, EDGE-04 (DS3231 ausente) |
 | State-transition integrity | DEP-01..05, ARR-01..05, HB-02, HB-08 |
 
@@ -380,8 +403,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-06 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-07 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-08 | P1: Identificar os capacetes | Design | Implementing |
-| RFID-09 | P1: Identificar os capacetes | Specify | Pending |
-| RFID-10 | P1: Identificar os capacetes | Specify | Pending |
+| RFID-09 | P1: Identificar os capacetes | Tasks | In Tasks |
+| RFID-10 | P1: Identificar os capacetes | Tasks | In Tasks |
 | ARR-01 | P1: Detectar a chegada | Design | Implementing |
 | ARR-02 | P1: Detectar a chegada | Design | Implementing |
 | ARR-03 | P1: Detectar a chegada | Design | Implementing |
@@ -425,20 +448,27 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | CFG-11 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-12 | P1: Configurar a placa pelo portal | Design | Implementing |
 | CFG-13 | P1: Configurar a placa pelo portal | Design | Implementing |
-| CFG-14 | P1: Configurar a placa pelo portal | Specify | Pending |
+| CFG-14 | P1: Configurar a placa pelo portal | Tasks | In Tasks |
+| CFG-15 | P1: Configurar a placa pelo portal | Tasks | In Tasks |
 | CLK-01 | P1: Hora certa na partida | Design | Implementing |
 | CLK-02 | P1: Hora certa na partida | Design | Implementing |
 | CLK-03 | P1: Hora certa na partida | Design | Implementing |
-| HB-01 | P2: Consultar as ausências | Specify | Pending |
-| HB-02 | P2: Consultar as ausências | Specify | Pending |
-| HB-03 | P2: Consultar as ausências | Specify | Pending |
-| HB-04 | P2: Consultar as ausências | Specify | Pending |
-| HB-05 | P2: Consultar as ausências | Specify | Pending |
-| HB-06 | P2: Consultar as ausências | Specify | Pending |
-| HB-07 | P2: Consultar as ausências | Specify | Pending |
-| HB-08 | P2: Consultar as ausências | Specify | Pending |
-| HB-09 | P2: Consultar as ausências | Specify | Pending |
-| HB-10 | P2: Consultar as ausências | Specify | Pending |
+| HB-01 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-02 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-03 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-04 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-05 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-06 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-07 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-08 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-09 | P2: Consultar as ausências | Tasks | In Tasks |
+| HB-10 | P2: Consultar as ausências | Tasks | In Tasks |
+| CAL-01 | P2: Medir para calibrar | Tasks | In Tasks |
+| CAL-02 | P2: Medir para calibrar | Tasks | In Tasks |
+| CAL-03 | P2: Medir para calibrar | Tasks | In Tasks |
+| CAL-04 | P2: Medir para calibrar | Tasks | In Tasks |
+| CAL-05 | P2: Medir para calibrar | Tasks | In Tasks |
+| CAL-06 | P2: Medir para calibrar | Tasks | In Tasks |
 | PWR-01 | P1: Alimentar as placas | Design | Pending |
 | PWR-02 | P1: Alimentar as placas | Design | Pending |
 | PWR-03 | P1: Alimentar as placas | Design | Implementing |
@@ -450,7 +480,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | EDGE-03 | Edge Cases | Design | Implementing |
 | EDGE-04 | Edge Cases | Design | Implementing |
 
-**Coverage:** 86 total, 73 mapped to tasks, 13 unmapped (revisão 7: RFID-09, RFID-10, CFG-14, HB-01..10). RFID-05 e STO-05 mudaram e voltam às tasks
+**Coverage:** 93 total, 93 mapped to tasks (revisões 7 e 8 em T34–T48: RFID-02, RFID-05, RFID-06, RFID-09, RFID-10, STO-05, CFG-14, CFG-15, HB-01..10, CAL-01..06)
 
 ---
 
@@ -529,7 +559,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 - Respostas do usuário às rodadas de perguntas (concorrência, timeout, hora, armazenamento, pastas) e: "retire o dashboard do escopo ele é pra ficar fora do escopo mesmo".
 - Fotos do pedido (LilyGO T-A7670E, Ra-01 SX1278 433 MHz, ESP32 DevKit) - non-binding - referência de hardware, não são telas.
 - Anúncio AliExpress "Módulo Leitor RFID UHF R200 com Antena", YANPODO, variante "board-4dbi antenna" - non-binding - referência de hardware, não é tela.
-- Aditivo do usuário de 2026-12-18 (viagens com e sem tag, hora não registrada, ausência de heartbeat, timeout pelo portal; palavras em `context.md`) - RFID-05, RFID-09, RFID-10, STO-05, CFG-14, HB-01..10.
+- Aditivo do usuário de 2026-12-18 (viagens com e sem tag, hora não registrada, ausência de heartbeat, timeout pelo portal, medições e janela das tags; palavras em `context.md`) - RFID-02, RFID-05, RFID-06, RFID-09, RFID-10, STO-05, CFG-14, CFG-15, HB-01..10, CAL-01..06.
 - Aditivos de 2026-11-05 (tags RFID), 2026-11-06 (T-A7670E só Wi-Fi, heartbeat de 5 min, token `X-Device-Key`).
 
 ---

@@ -9,8 +9,9 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/tirolesa-trips/design.md`
-**Status**: In Progress
-**Approved**: 2026-12-17 - user: "aprovo as tasks pode executar com os sub-agents"
+**Status**: Approved - T1–T33 concluídas; T34–T48 (revisões 7 e 8 da spec) a executar
+**Approved**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs"
+**Previous approval**: 2026-12-17 - user: "aprovo as tasks pode executar com os sub-agents"
 **Mutations**: 3
 **Build**: `pio run -d firmware/departure-ta7670e -e t-a7670e; pio run -d firmware/arrival-devkit -e esp32dev; pio test -d firmware/departure-ta7670e -e native; pio test -d firmware/arrival-devkit -e native; bash scripts/check-shared-copies.sh; bash scripts/check-arrival-no-api.sh`
 
@@ -88,6 +89,24 @@ T27 → T28 → T29 → T30 → T31 → T32
 
 ```
 T33
+```
+
+### Phase 9: Core das viagens e ausências
+
+```
+T34 → T35 → T36 → T37
+```
+
+### Phase 10: Core das medições
+
+```
+T38 → T39 → T40 → T41 → T42
+```
+
+### Phase 11: Portal e hardware
+
+```
+T43 → T44 → T45 → T46 → T47 → T48
 ```
 
 ---
@@ -769,6 +788,317 @@ T33
 
 ---
 
+### T34: Corpo da viagem com tipo e hora de 1970
+
+**What**: `toBody` envia `passengers` com no mínimo 1, `identified`, e, sem hora, `start` em `1970-01-01T00:00:00-03:00` com `end` = `start` + duração; sai o `ZERO_ISO` do `TripClock`.
+**Where**: `firmware/departure-ta7670e/lib/core/trip_json.cpp`
+**Depends on**: None (a Fase 8 termina antes)
+**Reuses**: `TripClock::formatIso`
+**Requirement**: RFID-04, RFID-05, RFID-09, STO-05
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C15, C16, C28 e C78
+- [ ] Nenhuma ocorrência de `0000-00-00` em `firmware/`
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json`
+- [ ] Test count: ≥ 8 testes passam na suíte
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): send trip type and 1970 for unknown time`
+
+---
+
+### T35: Contagem de viagens com e sem tag
+
+**What**: `DepartureMachine` conta as viagens concluídas com e sem EPC desde o boot e registra `trip without tag`.
+**Where**: `firmware/departure-ta7670e/lib/core/departure_machine.cpp`
+**Depends on**: T34
+**Reuses**: estados atuais da máquina
+**Requirement**: RFID-10, CFG-14
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C79 e C80
+- [ ] Uma viagem que dá timeout não entra em nenhum dos dois totais
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
+- [ ] Test count: ≥ 18 testes passam na suíte
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): count trips with and without a tag`
+
+---
+
+### T36: HeartbeatLog: regras das ausências
+
+**What**: Abertura aos 300000 ms, encerramento, motivo, conversão de hora e linhas em texto, em memória.
+**Where**: `firmware/departure-ta7670e/lib/core/heartbeat_log.cpp`
+**Depends on**: T35
+**Reuses**: `TripClock`, `ILog`
+**Requirement**: HB-01, HB-02, HB-03, HB-05, HB-09, HB-10, EDGE-02
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C82, C83, C84, C86, C90 e C91
+- [ ] Uma falha resolvida em menos de 300000 ms não gera ausência
+- [ ] A abertura continua certa quando o `millis()` dá a volta
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log`
+- [ ] Test count: ≥ 8 testes passam
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): record heartbeat absences`
+
+---
+
+### T37: HeartbeatLog: gravação em arquivo
+
+**What**: `/hb.json` com `.tmp` + rename, limite de 50 e encerramento no boot da ausência que ficou aberta.
+**Where**: `firmware/departure-ta7670e/lib/core/heartbeat_log.cpp`
+**Depends on**: T36
+**Reuses**: `IFileStore`, `MemFileStore`, padrão de gravação da `TripQueue` (T18)
+**Requirement**: HB-07, HB-08
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C88 e C89
+- [ ] Um `/hb.json` ilegível começa vazio, com log, sem tocar em `/q`
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log`
+- [ ] Test count: ≥ 11 testes passam
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): keep heartbeat absences across power off`
+
+---
+
+### T38: SyncOrchestrator avisa o HeartbeatLog
+
+**What**: Cada tentativa de heartbeat, e cada rodada recusada por configuração, chega ao registro com o motivo certo.
+**Where**: `firmware/departure-ta7670e/lib/core/sync_orchestrator.cpp`
+**Depends on**: None (a Fase 9 termina antes)
+**Reuses**: `FakeHttpsClient` da suíte
+**Requirement**: HB-03
+
+**Done when**:
+
+- [ ] Teste nomeado na Check C85
+- [ ] Os testes SYNC e EDGE-01 atuais passam sem mudança de asserção
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator`
+- [ ] Test count: ≥ 18 testes passam
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): report heartbeat results to the absence log`
+
+---
+
+### T39: BeamFilter: últimos cortes
+
+**What**: `lastCuts()` com as últimas 5 aberturas fechadas, duração e se contaram; arquivo igual nas duas placas.
+**Where**: `firmware/departure-ta7670e/lib/core/beam_filter.cpp`
+**Depends on**: T38
+**Reuses**: `onEdge`, `settle`
+**Requirement**: CAL-02
+
+**Done when**:
+
+- [ ] Teste nomeado na Check C95
+- [ ] Os testes BEAM atuais passam sem mudança de asserção
+- [ ] `bash scripts/check-shared-copies.sh` passa
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter; pio test -d firmware/arrival-devkit -e native -f test_beam_filter`
+- [ ] Test count: ≥ 10 testes passam em cada placa
+
+**Tests**: unit
+**Gate**: full
+**Commit**: `feat(core): keep the last beam cuts for calibration`
+
+---
+
+### T40: TagWindow: janela ajustável e últimas tags
+
+**What**: A janela entra no construtor, a `DepartureMachine` usa `windowMs()`, e `lastTags()` devolve as últimas 5 tags distintas.
+**Where**: `firmware/departure-ta7670e/lib/core/tag_window.cpp`
+**Depends on**: T39
+**Reuses**: `add`, `collect`, `prune`
+**Requirement**: RFID-02, RFID-06, CFG-15, CAL-03
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C96 e C100
+- [ ] Com 2000 ms, os testes atuais da janela e da `DepartureMachine` passam com as mesmas asserções
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window; pio test -d firmware/departure-ta7670e -e native -f test_departure_machine`
+- [ ] Test count: ≥ 9 testes passam em `test_tag_window`
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): adjustable tag window and last tags read`
+
+---
+
+### T41: ReaderWatchdog: leitor respondendo
+
+**What**: `responding(nowMs)` diz se chegou um quadro válido nos últimos 5000 ms.
+**Where**: `firmware/departure-ta7670e/lib/core/reader_watchdog.cpp`
+**Depends on**: T40
+**Reuses**: `onFrame`, `SILENT_MS`
+**Requirement**: CAL-04, EDGE-02
+
+**Done when**:
+
+- [ ] Teste nomeado na Check C98
+- [ ] Sem nenhum quadro desde o boot, devolve falso
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog`
+- [ ] Test count: ≥ 5 testes passam
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): tell whether the tag reader answers`
+
+---
+
+### T42: DeviceConfig: RFID_WINDOW_MS
+
+**What**: Campo `rfid_window_ms` de 500 a 5000, aceito só na partida, com o blob do NVS na versão 2 e `RFID_WINDOW_MS` no `config.example.h` da partida.
+**Where**: `firmware/departure-ta7670e/lib/core/device_config.cpp`
+**Depends on**: T41
+**Reuses**: `setNumber`, `applyParams`
+**Requirement**: CFG-15, CFG-06
+
+**Done when**:
+
+- [ ] Teste nomeado na Check C101
+- [ ] `bash scripts/check-shared-copies.sh` passa
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_device_config; pio test -d firmware/arrival-devkit -e native -f test_device_config`
+- [ ] Test count: ≥ 14 testes passam em cada placa
+
+**Tests**: unit
+**Gate**: full
+**Commit**: `feat(core): tag window as a portal setting`
+
+---
+
+### T43: Portal: totais e ausências
+
+**What**: A página da partida mostra os totais com e sem tag e a lista de ausências; a da chegada, não. O arquivo é igual nas duas placas (AD-001).
+**Where**: `firmware/departure-ta7670e/lib/core/portal.cpp`
+**Depends on**: None (a Fase 10 termina antes)
+**Reuses**: `escapeHtml`, `statusPage`
+**Requirement**: CFG-14, HB-04, HB-06
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C81, C87 e C92
+- [ ] `bash scripts/check-shared-copies.sh` passa
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_portal; pio test -d firmware/arrival-devkit -e native -f test_portal`
+- [ ] Test count: ≥ 15 testes passam em cada placa
+
+**Tests**: unit
+**Gate**: full
+**Commit**: `feat(core): show trip totals and heartbeat absences on the portal`
+
+---
+
+### T44: Portal: medições e campo da janela
+
+**What**: Seção `Medições` a partir do `Measurements` e o campo `rfid_window_ms` na partida.
+**Where**: `firmware/departure-ta7670e/lib/core/portal.cpp`
+**Depends on**: T43
+**Reuses**: `statusPage`, `input`
+**Requirement**: CAL-01..06, CFG-15
+
+**Done when**:
+
+- [ ] Testes nomeados nas Checks C97, C99 e C102
+- [ ] `bash scripts/check-shared-copies.sh` passa
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_portal; pio test -d firmware/arrival-devkit -e native -f test_portal`
+- [ ] Test count: ≥ 18 testes passam em cada placa
+
+**Tests**: unit
+**Gate**: full
+**Commit**: `feat(core): show calibration measurements on the portal`
+
+---
+
+### T45: Sinal LoRa da última mensagem
+
+**What**: `LoraRadio` guarda o RSSI e o instante do último quadro válido.
+**Where**: `firmware/departure-ta7670e/src/lora_radio.cpp`
+**Depends on**: T44
+**Reuses**: `poll`, `LoRa.packetRssi()`
+**Requirement**: CAL-05
+
+**Done when**:
+
+- [ ] Só um quadro com CRC e `NETWORK_ID` certos atualiza o valor
+- [ ] `bash scripts/check-shared-copies.sh` passa
+- [ ] A linha `**Build**` passa por completo
+
+**Tests**: none
+**Gate**: build
+**Commit**: `feat(core): keep the signal of the last LoRa message`
+
+---
+
+### T46: Ligar as medições na chegada
+
+**What**: O `loop` publica cortes e sinal LoRa no `Measurements`, e a página da chegada os mostra.
+**Where**: `firmware/arrival-devkit/src/main.cpp`
+**Depends on**: T45
+**Reuses**: `fillStatus`, `SharedLog`
+**Requirement**: CAL-02, CAL-05, CFG-10
+
+**Done when**:
+
+- [ ] A linha `**Build**` passa por completo
+- [ ] O mutex só cobre a cópia da struct
+
+**Tests**: none
+**Gate**: build
+**Commit**: `feat(arrival): publish calibration measurements`
+
+---
+
+### T47: Ligar tudo no firmware da partida
+
+**What**: Cria o `HeartbeatLog` com o próprio mutex, chama `tick` na `netTask`, implementa `online()`, usa `RFID_WINDOW_MS` da configuração, publica o `Measurements` e preenche o `PortalStatus`.
+**Where**: `firmware/departure-ta7670e/src/main.cpp`
+**Depends on**: T46
+**Reuses**: `QueueLock`, `fillStatus`
+**Requirement**: CFG-14, CFG-15, HB-01..10, CAL-01..05 (integração), SYNC-10
+
+**Done when**:
+
+- [ ] A linha `**Build**` passa por completo
+- [ ] A `tripTask` não usa o mutex do `HeartbeatLog`
+- [ ] O `include/config.h` local ganha `RFID_WINDOW_MS` sem mudar os outros valores
+
+**Tests**: none
+**Gate**: build
+**Commit**: `feat(departure): wire absences, trip totals and measurements`
+
+---
+
+### T48: Atualizar a documentação
+
+**What**: README com os dois tipos de viagem, a data de 1970, as ausências, as medições, a ordem de calibração no local e os novos eventos do log.
+**Where**: `README.md`
+**Depends on**: T47
+**Reuses**: seções atuais
+**Requirement**: RFID-05, RFID-09, STO-05, CFG-14, CFG-15, HB-04, CAL-01..06
+
+**Done when**:
+
+- [ ] Nenhuma menção a `0000-00-00` nem a `passengers` 0
+- [ ] A calibração começa com 600000 ms de tempo máximo nas duas placas e diz que medida orienta cada ajuste
+
+**Tests**: none
+**Gate**: build
+**Commit**: `docs: document trip types, absences and on-site calibration`
+
+---
+
 ## Checks
 
 **C1** - O primeiro corte sem viagem aberta abre uma viagem com UUID v4 válido e `start` (DEP-01, AC 1)
@@ -816,16 +1146,16 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_lora_protocol -
 **C15** - O corpo leva `"passengers"` igual ao número de EPCs distintos e não leva `tags`; o registro guarda os EPCs em hexadecimal maiúsculo (RFID-04, AC 4)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid04_body_has_passengers_and_record_keeps_uppercase_tags`
 
-**C16** - Sem EPC na janela, o corpo leva `"passengers":0` (RFID-05, AC 5)
-Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_zero_passengers`
+**C16** - Sem EPC na janela, o corpo leva `"passengers":1` (RFID-05, AC 5)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_one_passenger`
 
-**C17** - Uma leitura em -2000 ms e outra em +2000 ms do corte entram na viagem; -2001 e +2001 ficam fora (RFID-02, AC 2)
+**C17** - Com a janela padrão, uma leitura em -2000 ms e outra em +2000 ms do corte entram na viagem; -2001 e +2001 ficam fora (RFID-02, AC 2)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid02_window_is_minus2000_to_plus2000`
 
 **C18** - Um EPC lido 5 vezes na janela conta uma vez (RFID-03, AC 3)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid03_repeated_epc_counted_once`
 
-**C19** - Um `ARRIVED` 500 ms após o corte só gera `Complete` em `t0 + 2000` ms (RFID-06, AC 6)
+**C19** - Com a janela padrão, um `ARRIVED` 500 ms após o corte só gera `Complete` em `t0 + 2000` ms (RFID-06, AC 6)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_rfid06_arrived_before_window_end_waits_for_window`
 
 **C20** - Um `DEPART` com `seq` repetido recebe `ACK` e não reinicia o timeout (LORA-04, AC 4)
@@ -852,8 +1182,8 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_queue -a t
 **C27** - `millis` gravados sem hora e com hora obtida no mesmo boot saem com a hora real (STO-04, AC 4)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto04_converts_millis_after_time_same_boot`
 
-**C28** - Um campo de outro boot sem epoch, ou sem hora, sai `0000-00-00T00:00:00-03:00`, e o outro campo continua real (STO-05, AC 5)
-Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto05_unconvertible_field_is_zeroed_other_kept`
+**C28** - Uma viagem de 90 s sem hora conversível sai com `start` `1970-01-01T00:00:00-03:00` e `end` `1970-01-01T00:01:30-03:00` (STO-05, AC 5)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto05_unknown_time_is_1970_plus_duration`
 
 **C29** - Com hora válida, o registro completo leva `startEpoch` e `endEpoch` diferentes de zero (STO-06, AC 6)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_sto06_record_stores_epochs_when_time_valid`
@@ -1002,13 +1332,91 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 **C77** - Com 3 EPCs distintos na janela, a viagem leva 2, os lidos primeiro, e o log registra `rfid: tag overflow` (RFID-08, AC 8)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid08_at_most_two_passengers`
 
+**C78** - O corpo leva `"identified":true` com 1 EPC e `"identified":false` sem nenhum (RFID-09, AC 9)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid09_identified_tells_trips_with_and_without_tag`
+
+**C79** - Uma viagem concluída sem EPC registra `trip without tag`; com EPC, não registra (RFID-10, AC 10)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_rfid10_completed_trip_without_tag_is_logged`
+
+**C80** - Duas viagens concluídas com EPC, uma sem e uma com timeout dão 2 com tag e 1 sem tag (CFG-14, AC 14)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_cfg14_counts_completed_trips_by_type`
+
+**C81** - A página da partida mostra `Viagens com tag: 12` e `Viagens sem tag: 3` (CFG-14, AC 14)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg14_page_shows_trip_totals_by_type`
+
+**C82** - Com falha, 299999 ms após o último heartbeat aceito não há ausência; com 300000 ms há uma, com início nesse heartbeat, ou no boot se não houve nenhum (HB-01, AC 1)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb01_absence_opens_after_5min_with_failed_attempt`
+
+**C83** - Um heartbeat aceito encerra a ausência aberta com o próprio instante (HB-02, AC 2)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb02_accepted_heartbeat_closes_absence`
+
+**C84** - O motivo é o da última tentativa: `sem Wi-Fi`, `sem resposta da API`, `API respondeu 503` ou `API não configurada` (HB-03, AC 3)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb03_reason_is_the_last_attempt`
+
+**C85** - Cada resultado da rodada chega ao registro com o motivo certo: sem conexão, timeout, 503, token vazio e 204 (HB-03, AC 3)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator -a test_hb03_every_round_reports_its_heartbeat_result`
+
+**C86** - Uma ausência aberta tem `em andamento` no lugar do fim (HB-05, AC 5)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb05_open_absence_reads_em_andamento`
+
+**C87** - A página lista as ausências da mais recente para a mais antiga, com início, fim, duração e motivo (HB-04, AC 4)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_hb04_page_lists_absences_newest_first`
+
+**C88** - Depois de reiniciar ficam as 50 ausências mais recentes; a 51ª apaga a mais antiga (HB-07, AC 7)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb07_keeps_last_50_after_restart`
+
+**C89** - Uma ausência aberta ao desligar volta encerrada no instante da última tentativa que falhou (HB-08, AC 8)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb08_open_absence_is_closed_at_last_failure_on_boot`
+
+**C90** - Sem hora válida, início e fim são `sem hora` e a duração continua (HB-09, AC 9)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb09_without_time_shows_sem_hora_and_duration`
+
+**C91** - Quando a hora chega no mesmo boot, início e fim passam para a hora real (HB-10, AC 10)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb10_times_are_converted_when_clock_becomes_valid`
+
+**C92** - Sem ausências, a página da partida mostra `Nenhuma ausência registrada`; a da chegada não mostra a seção (HB-06, AC 6)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_hb06_empty_list_message_only_on_departure`
+
+**C93** - Com o roteador desligado por 10 min, a página mostra uma ausência `sem Wi-Fi`, e ela é encerrada quando a rede volta (HB-01..04)
+Proof: walk - desligar o roteador por 10 min com a partida ligada; a página, aberta pela rede própria, mostra a ausência `em andamento` e depois encerrada
+
+**C94** - Depois de uma viagem de 31400 ms, `lastTripMs()` é 31400; um timeout não muda o valor (CAL-01, AC 1)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_cal01_last_trip_duration`
+
+**C95** - Com `BEAM_DEBOUNCE_MS` = 50, aberturas de 30 e 120 ms aparecem como `não contou` e `contou`, e só as 5 últimas ficam (CAL-02, AC 2)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter -a test_cal02_last_cuts_with_duration_and_result`
+
+**C96** - Ficam as 5 últimas tags distintas com o instante da última leitura, mesmo depois do `prune` (CAL-03, AC 3)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cal03_last_five_distinct_tags`
+
+**C97** - A página da partida mostra `31,4 s`, os cortes, as tags com a idade, o estado do leitor e o sinal em dBm com a idade (CAL-01..05)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cal_page_shows_measurements`
+
+**C98** - O leitor responde até 5000 ms depois do último quadro e não responde a partir daí (CAL-04, AC 4)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog -a test_cal04_responding_within_5s_of_last_frame`
+
+**C99** - Sem medidas, cada uma mostra `sem medição`; a chegada mostra só cortes e sinal LoRa (CAL-06, AC 6)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cal06_missing_measurements_and_arrival_page`
+
+**C100** - Com a janela em 500 ms, uma leitura em +501 ms fica fora; com 5000 ms, uma em +5000 ms entra (RFID-02, CFG-15)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cfg15_window_size_is_configurable`
+
+**C101** - `rfid_window_ms` aceita 500 e 5000, recusa 499 e 5001 com o nome do campo, e a chegada o ignora (CFG-15, AC 15)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_device_config -a test_cfg15_tag_window_range_only_on_departure`
+
+**C102** - O formulário da partida tem o campo `rfid_window_ms` com o valor gravado; o da chegada não tem (CFG-15, AC 15)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg15_tag_window_field_only_on_departure`
+
+**C103** - Uma viagem real na bancada aparece nas medições das duas páginas, com o sinal LoRa de cada lado (CAL-01..05)
+Proof: walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, leitor respondendo e dBm aparecem
+
 ---
 
 ## Handoff
 
 **Settled mid-build:** máximo de 2 passageiros: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa" (RFID-08); Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
 **Contrato de produção (2026-12-18):** usuário: "Ajuste conforme essas informações aqui da API que sao de produção"; `tags` sai do corpo (RFID-04, C15, C16)
-**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned
+**Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned; B6 (T34–T42), HEAD 528402b, sent
 **Walk:** não feito - não há placas neste ambiente. As 12 verificações `Proof: walk` ficam para a bancada; a linha `Walked` só entra depois que forem executadas.
 
 ---
@@ -1016,7 +1424,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a t
 ## Phase Execution Map
 
 ```
-Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5 → Phase 6 → Phase 7 → Phase 8
+Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5 → Phase 6 → Phase 7 → Phase 8 → Phase 9 → Phase 10 → Phase 11
 
 Phase 1:  T1 → T2 → T3
 Phase 2:  T4 → T5 → T6
@@ -1026,6 +1434,9 @@ Phase 5:  T17 → T18 → T19
 Phase 6:  T20 → T21 → T22 → T23 → T24 → T25 → T26
 Phase 7:  T27 → T28 → T29 → T30 → T31 → T32
 Phase 8:  T33
+Phase 9:  T34 → T35 → T36 → T37
+Phase 10: T38 → T39 → T40 → T41 → T42
+Phase 11: T43 → T44 → T45 → T46 → T47 → T48
 ```
 
-Batches (≈7 tarefas, fases inteiras): **B1** = Fases 1–2 (T1–T6), **B2** = Fase 3 (T7–T12), **B3** = Fases 4–5 (T13–T19), **B4** = Fase 6 (T20–T26), **B5** = Fases 7–8 (T27–T33).
+Batches (≈7 tarefas, fases inteiras): **B1** = Fases 1–2 (T1–T6), **B2** = Fase 3 (T7–T12), **B3** = Fases 4–5 (T13–T19), **B4** = Fase 6 (T20–T26), **B5** = Fases 7–8 (T27–T33), **B6** = Fases 9–10 (T34–T42), **B7** = Fase 11 (T43–T48).
