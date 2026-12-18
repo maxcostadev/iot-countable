@@ -883,10 +883,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C85
-- [ ] Os testes SYNC e EDGE-01 atuais passam sem mudança de asserção
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator`
-- [ ] Test count: ≥ 18 testes passam
+- [x] Teste nomeado na Check C85
+- [x] Os testes SYNC e EDGE-01 atuais passam sem mudança de asserção
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator`
+- [x] Test count: ≥ 18 testes passam
 
 **Tests**: unit
 **Gate**: quick

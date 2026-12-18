@@ -42,7 +42,9 @@ struct FakeHttpsClient : IHttpsClient {
     std::deque<int> script;
     std::vector<Request> requests;
     uint32_t takesMs = 0;
+    bool isOnline = true;
 
+    bool online() override { return isOnline; }
     bool post(const char* path, const HttpHeaders& headers, const char* body,
               int* status) override {
         requests.push_back({path, headers, body});
@@ -339,6 +341,67 @@ void test_edge01_an_answer_from_the_server_restarts_the_count() {
     }
 }
 
+struct FakeMonitor : IHeartbeatMonitor {
+    std::vector<std::string> events;
+    void accepted(uint32_t nowMs) override {
+        events.push_back("accepted@" + std::to_string(nowMs));
+    }
+    void failed(HbFailure reason, int status, uint32_t nowMs) override {
+        events.push_back("failed:" + std::to_string(static_cast<int>(reason)) + ":" +
+                         std::to_string(status) + "@" + std::to_string(nowMs));
+    }
+};
+
+void test_hb03_every_round_reports_its_heartbeat_result() {
+    const int NO_WIFI = static_cast<int>(HbFailure::NoWifi);
+    const int NO_API = static_cast<int>(HbFailure::NoApiResponse);
+    const int API_STATUS = static_cast<int>(HbFailure::ApiStatus);
+    const int NOT_CONFIGURED = static_cast<int>(HbFailure::NotConfigured);
+    FakeMonitor monitor;
+    {
+        Rig rig;  // sem conexão
+        rig.sync.setHeartbeatMonitor(&monitor);
+        rig.http.isOnline = false;
+        rig.http.script = {NO_ANSWER};
+        rig.round(1000);
+    }
+    {
+        Rig rig;  // timeout com o Wi-Fi ligado
+        rig.sync.setHeartbeatMonitor(&monitor);
+        rig.http.script = {NO_ANSWER};
+        rig.round(2000);
+    }
+    {
+        Rig rig;  // 503
+        rig.sync.setHeartbeatMonitor(&monitor);
+        rig.http.script = {503};
+        rig.round(3000);
+    }
+    {
+        Rig rig(BASE, "");  // token vazio: nenhum request sai
+        rig.sync.setHeartbeatMonitor(&monitor);
+        rig.round(4000);
+        TEST_ASSERT_EQUAL_UINT(0, rig.http.requests.size());
+    }
+    {
+        Rig rig;  // 204
+        rig.sync.setHeartbeatMonitor(&monitor);
+        rig.http.script = {204};
+        rig.round(5000);
+    }
+    const std::vector<std::string> want = {
+        "failed:" + std::to_string(NO_WIFI) + ":0@1000",
+        "failed:" + std::to_string(NO_API) + ":0@2000",
+        "failed:" + std::to_string(API_STATUS) + ":503@3000",
+        "failed:" + std::to_string(NOT_CONFIGURED) + ":0@4000",
+        "accepted@5000",
+    };
+    TEST_ASSERT_EQUAL_UINT(want.size(), monitor.events.size());
+    for (size_t i = 0; i < want.size(); ++i) {
+        TEST_ASSERT_EQUAL_STRING(want[i].c_str(), monitor.events[i].c_str());
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -359,6 +422,7 @@ int main(int argc, char** argv) {
     RUN(test_sync13_missing_key_sends_nothing_and_logs);
     RUN(test_edge01_five_failed_rounds_request_wifi_reset);
     RUN(test_edge01_an_answer_from_the_server_restarts_the_count);
+    RUN(test_hb03_every_round_reports_its_heartbeat_result);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
