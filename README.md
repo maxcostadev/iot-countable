@@ -201,6 +201,7 @@ A fila para de aceitar viagens ao chegar em `MAX_QUEUED_TRIPS` ou com menos de 6
 - [ ] Com o R200 lendo tags em 26 dBm, o 5 V na entrada da T-A7670E fica entre 5,0 e 5,25 V.
 - [ ] O GPIO 12 fica em 0 V e o LED do modem apagado.
 - [ ] O interruptor desligado apaga emissor, receptor e conversor.
+- [ ] Ao ligar a partida pelo interruptor, o log mostra `rfid: channels set`, não mostra `rfid: invalid command`, e uma tag na antena é lida.
 - [ ] Um EPC lido pelo sistema confere com a etiqueta.
 - [ ] O alcance do LoRa cobre os 350 m entre partida e chegada.
 
@@ -216,7 +217,8 @@ O log aparece no monitor serial (115200) e os últimos 20 eventos aparecem na p�
 | `arrival timeout`, `departure incomplete: trip timeout` | A viagem passou de `TRIP_TIMEOUT_MS`; aumente o tempo se a descida for mais longa |
 | `departure ignored: trip open` | Novo corte na partida antes de a viagem anterior terminar |
 | `rfid: reader silent` | Confira os 5 V do R200 e os fios nos GPIOs 13 e 14 |
-| `rfid: invalid command` | O leitor recusou um comando: anote o modelo do leitor |
+| `rfid: channels set` | Normal ao ligar: o leitor aceitou a lista de canais que exclui 907,5–915 MHz, trecho fora da faixa brasileira |
+| `rfid: invalid command` | O leitor recusou um comando: anote o modelo do leitor. Se `rfid: channels set` não aparece, ele está usando também 907,5–915 MHz |
 | `trip without tag` | Viagem concluída sem tag: veja as tags lidas e o `Leitor` na página, a `Janela das tags` e a potência |
 | `heartbeat log: unreadable file ignored` | O arquivo de ausências estava ilegível e foi ignorado; o registro recomeça vazio |
 | `heartbeat log: write failed` | A ausência não foi gravada no sistema de arquivos; ela continua na página até reiniciar |

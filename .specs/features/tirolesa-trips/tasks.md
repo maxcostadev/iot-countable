@@ -9,7 +9,7 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/tirolesa-trips/design.md`
-**Status**: Approved - T1–T48 concluídas; T49–T50 (revisão 9 da spec, achado 5 do Verifier) a executar
+**Status**: Approved - T1–T50 concluídas; faltam as verificações de bancada
 **Approved**: 2026-12-18 - user: "sim prossiga corrigindo conforme sua sugestão para o bom funcionamento"
 **Previous approval**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs"
 **Previous approval**: 2026-12-17 - user: "aprovo as tasks pode executar com os sub-agents"
@@ -1137,9 +1137,9 @@ T49 → T50
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C108
-- [ ] A reconfiguração depois de 5 s de silêncio manda a lista de novo
-- [ ] A linha `**Build**` passa por completo
+- [x] Teste nomeado na Check C108
+- [x] A reconfiguração depois de 5 s de silêncio manda a lista de novo
+- [x] A linha `**Build**` passa por completo
 
 **Tests**: unit
 **Gate**: build

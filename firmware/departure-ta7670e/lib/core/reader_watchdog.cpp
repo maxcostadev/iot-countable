@@ -7,16 +7,17 @@ void ReaderWatchdog::start(uint32_t nowMs) {
 }
 
 ReaderCommand ReaderWatchdog::poll(uint32_t nowMs) {
-    if (step_ >= 3 && nowMs - heardMs_ >= SILENT_MS) {
+    if (step_ >= CONFIG_STEPS && nowMs - heardMs_ >= SILENT_MS) {
         log_.log("rfid: reader silent");
         start(nowMs);
     }
 
     ReaderCommand command = ReaderCommand::None;
-    if (step_ < 3) {
+    if (step_ < CONFIG_STEPS) {
         if (sent_ && nowMs - sentMs_ < SPACING_MS) return ReaderCommand::None;
-        static const ReaderCommand SEQUENCE[] = {ReaderCommand::SetRegion, ReaderCommand::SetPower,
-                                                 ReaderCommand::MultiPoll};
+        static const ReaderCommand SEQUENCE[CONFIG_STEPS] = {
+            ReaderCommand::SetRegion, ReaderCommand::SetChannels, ReaderCommand::SetPower,
+            ReaderCommand::MultiPoll};
         command = SEQUENCE[step_++];
     } else if (nowMs - heardMs_ >= IDLE_MS && nowMs - sentMs_ >= IDLE_MS) {
         command = ReaderCommand::MultiPoll;

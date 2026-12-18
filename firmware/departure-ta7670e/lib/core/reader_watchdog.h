@@ -1,4 +1,4 @@
-// Quando mandar cada comando ao R200 (RFID-01, RFID-07, CAL-04): configuração no boot, leitura
+// Quando mandar cada comando ao R200 (RFID-01, RFID-07, RFID-11, CAL-04): configuração no boot, leitura
 // refeita quando o inventário acaba e reconfiguração quando o leitor emudece.
 // Não bloqueia: um comando por poll().
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "event_log.h"
 
-enum class ReaderCommand { None, SetRegion, SetPower, MultiPoll };
+enum class ReaderCommand { None, SetRegion, SetChannels, SetPower, MultiPoll };
 
 class ReaderWatchdog {
 public:
@@ -29,8 +29,10 @@ public:
     ReaderCommand poll(uint32_t nowMs);
 
 private:
+    static const uint8_t CONFIG_STEPS = 4;
+
     ILog& log_;
-    uint8_t step_ = 0;  // próximo comando da configuração; 3 = configurado
+    uint8_t step_ = 0;  // próximo comando da configuração; CONFIG_STEPS = configurado
     bool sent_ = false;
     uint32_t sentMs_ = 0;
     uint32_t heardMs_ = 0;  // também reiniciado por start(): conta o silêncio
