@@ -32,8 +32,14 @@ bool SyncOrchestrator::heartbeat(uint32_t nowMs) {
     int status = 0;
     if (!http_.post("/tirolesa/devices/heartbeat", headers, "", &status)) {
         networkFailed_ = true;
+        if (monitor_) {
+            monitor_->failed(http_.online() ? HbFailure::NoApiResponse : HbFailure::NoWifi, 0, nowMs);
+        }
     } else if (is2xx(status)) {
+        if (monitor_) monitor_->accepted(nowMs);
         return true;
+    } else if (monitor_) {
+        monitor_->failed(HbFailure::ApiStatus, status, nowMs);
     }
     log_.log("net: heartbeat failed");
     return false;
@@ -76,6 +82,7 @@ RoundResult SyncOrchestrator::runRound(uint32_t nowMs) {
     if (!configValid()) {
         attempted_ = true;
         lastAttemptMs_ = nowMs;
+        if (monitor_) monitor_->failed(HbFailure::NotConfigured, 0, nowMs);
         return RoundResult::ConfigRejected;
     }
 
