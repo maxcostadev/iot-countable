@@ -947,10 +947,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C98
-- [ ] Sem nenhum quadro desde o boot, devolve falso
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog`
-- [ ] Test count: ≥ 5 testes passam
+- [x] Teste nomeado na Check C98
+- [x] Sem nenhum quadro desde o boot, devolve falso
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog`
+- [x] Test count: ≥ 5 testes passam
 
 **Tests**: unit
 **Gate**: quick

@@ -78,6 +78,29 @@ void test_edge02_watchdog_across_millis_rollover() {
     TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(start + 5200u));
 }
 
+void test_cal04_responding_within_5s_of_last_frame() {
+    EventLog log;
+    ReaderWatchdog dog(log);
+    configure(dog, 0);
+    TEST_ASSERT_FALSE(dog.responding(0));       // nenhum quadro desde o boot
+    TEST_ASSERT_FALSE(dog.responding(100000));
+    dog.onFrame(10000);
+    TEST_ASSERT_TRUE(dog.responding(10000));
+    TEST_ASSERT_TRUE(dog.responding(14999));
+    TEST_ASSERT_FALSE(dog.responding(15000));
+    // a reconfiguração depois do silêncio não faz o leitor parecer vivo
+    dog.poll(15000);
+    TEST_ASSERT_FALSE(dog.responding(15001));
+}
+
+void test_cal04_responding_across_millis_rollover() {
+    EventLog log;
+    ReaderWatchdog dog(log);
+    dog.onFrame(0xFFFFFFFFu - 1000);
+    TEST_ASSERT_TRUE(dog.responding(3000));    // 4001 ms depois, já depois da volta
+    TEST_ASSERT_FALSE(dog.responding(4000));   // 5001 ms depois
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -85,6 +108,8 @@ int main(int argc, char** argv) {
     RUN(test_rfid01_restarts_poll_when_the_inventory_ends);
     RUN(test_rfid_reader_silent_for_5s_logs_and_reconfigures);
     RUN(test_edge02_watchdog_across_millis_rollover);
+    RUN(test_cal04_responding_within_5s_of_last_frame);
+    RUN(test_cal04_responding_across_millis_rollover);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
