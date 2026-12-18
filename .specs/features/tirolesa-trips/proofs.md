@@ -1,8 +1,8 @@
 # tirolesa-trips proofs
 
-**HEAD**: f00f63d
+**HEAD**: f52c756
 **Tree**: clean
-**Result**: 94 pass, 15 fail; mutations 0 killed, 0 not
+**Result**: 95 pass, 14 fail; mutations 0 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -99,7 +99,7 @@
 | C91 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb10_times_are_converted_when_c` | count unknown | - | pass |
 | C92 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_hb06_empty_list_message_only_on_depart` | count unknown | - | pass |
 | C93 | `walk - desligar o roteador por 10 min com a partida ligada; a página, aberta pela rede própria, mostra a ausên` | - | - | **no Walked line** |
-| C94 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_cal01_last_trip_duration` | count unknown | - | **fail** |
+| C94 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_cal01_last_trip_duration` | count unknown | - | pass |
 | C95 | `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter -a test_cal02_last_cuts_with_duration_and` | count unknown | - | pass |
 | C96 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cal03_last_five_distinct_tags` | count unknown | - | pass |
 | C97 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cal_page_shows_measurements` | count unknown | - | pass |
