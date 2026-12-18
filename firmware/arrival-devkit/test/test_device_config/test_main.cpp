@@ -28,6 +28,7 @@ static DeviceConfig defaults() {
     c.groupWindowMs = 3000;
     c.beamDebounceMs = 50;
     c.rfidTxPowerDbm = 26;
+    c.rfidWindowMs = 2000;
     strcpy(c.portalUser, "admin");
     strcpy(c.portalPassword, "senha-do-portal");
     strcpy(c.apPassword, "senha-da-rede");
@@ -173,6 +174,20 @@ void test_rfid_power_is_ignored_without_reader() {
     TEST_ASSERT_EQUAL_UINT8(26, r.next.rfidTxPowerDbm);
 }
 
+void test_cfg15_tag_window_range_only_on_departure() {
+    assertAccepted("rfid_window_ms", "500");
+    assertAccepted("rfid_window_ms", "5000");
+    assertRejected("rfid_window_ms", "499");
+    assertRejected("rfid_window_ms", "5001");
+    const ApplyResult saved = applyParams(one("rfid_window_ms", "3500"), defaults(), true);
+    TEST_ASSERT_TRUE(saved.ok);
+    TEST_ASSERT_EQUAL_UINT32(3500, saved.next.rfidWindowMs);
+    // a chegada não tem leitor: ignora o campo, mesmo fora da faixa
+    const ApplyResult arrival = applyParams(one("rfid_window_ms", "99"), defaults(), false);
+    TEST_ASSERT_TRUE(arrival.ok);
+    TEST_ASSERT_EQUAL_UINT32(2000, arrival.next.rfidWindowMs);
+}
+
 void test_wifi_ssid_and_password_lengths() {
     Form form;
     form["ssid"] = std::string(32, 's');
@@ -260,6 +275,7 @@ int main(int argc, char** argv) {
     RUN(test_portal_user_with_colon_is_rejected);
     RUN(test_blank_password_keeps_the_current_one);
     RUN(test_rfid_power_is_ignored_without_reader);
+    RUN(test_cfg15_tag_window_range_only_on_departure);
     RUN(test_wifi_ssid_and_password_lengths);
     RUN(test_blank_wifi_password_keeps_the_current_one);
     RUN(test_cfg07_new_credentials_required_from_next_load);

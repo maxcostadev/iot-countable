@@ -1,4 +1,4 @@
-// Configuração do portal: valores, faixas aceitas e gravação (CFG-05, CFG-06, CFG-07).
+// Configuração do portal: valores, faixas aceitas e gravação (CFG-05, CFG-06, CFG-07, CFG-15).
 // A configuração em uso é carregada uma vez no boot; o que o portal salva vale no próximo.
 #pragma once
 
@@ -17,6 +17,7 @@ struct DeviceConfig {
     uint32_t groupWindowMs;
     uint32_t beamDebounceMs;
     uint8_t rfidTxPowerDbm;  // só na partida
+    uint32_t rfidWindowMs;   // só na partida
     char portalUser[33];
     char portalPassword[64];
     char apPassword[64];
@@ -44,7 +45,7 @@ struct ApplyResult {
 DeviceConfig loadConfig(IConfigStore& store, const DeviceConfig& defaults);
 
 // Campos: device_id, network_id, trip_timeout_ms, group_window_ms, beam_debounce_ms,
-// rfid_tx_power_dbm (só com hasRfid), portal_user, portal_password, ap_password.
+// rfid_tx_power_dbm e rfid_window_ms (só com hasRfid), portal_user, portal_password, ap_password.
 // Campo ausente mantém o atual; senha em branco também.
 ApplyResult applyParams(const Form& form, const DeviceConfig& saved, bool hasRfid);
 

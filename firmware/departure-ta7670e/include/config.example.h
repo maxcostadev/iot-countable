@@ -23,6 +23,7 @@
 #define GROUP_WINDOW_MS 3000
 #define BEAM_DEBOUNCE_MS 50
 #define RFID_TX_POWER_DBM 26         // 15 a 26
+#define RFID_WINDOW_MS 2000          // 500 a 5000: tags lidas antes e depois do corte
 #define MAX_QUEUED_TRIPS 10000
 
 // --- Pinos ---

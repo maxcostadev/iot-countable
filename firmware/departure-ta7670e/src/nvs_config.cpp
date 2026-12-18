@@ -7,7 +7,7 @@ namespace {
 const char* const NAMESPACE = "portal";
 const char* const KEY = "config";
 // Mude quando a struct DeviceConfig mudar: o blob antigo passa a ser ignorado.
-const uint32_t VERSION = 1;
+const uint32_t VERSION = 2;  // 2: rfidWindowMs
 
 struct Blob {
     uint32_t version;
