@@ -157,8 +157,10 @@ A API recebe `POST /tirolesa/devices/heartbeat` a cada 5 min e `POST /tirolesa/t
 
 ```json
 {"id":"<uuid>","start":"2026-11-05T14:00:00-03:00","end":"2026-11-05T14:00:31-03:00",
- "passengers":2,"tags":["E2801170200012345678ABCD","E28011702000ABCDEF012345"]}
+ "passengers":2}
 ```
+
+A API recusa com 422 uma viagem com `passengers` 0 (nenhum capacete lido) ou com hora zerada. Essa viagem sai da fila, fica em `deadletter` na placa e não é reenviada.
 
 A fila para de aceitar viagens ao chegar em `MAX_QUEUED_TRIPS` ou com menos de 64 KB livres. A área de dados tem cerca de 1,4 MB, então o espaço acaba antes de 10000 viagens: a estimativa, ainda não medida, é de algumas centenas quando todas levam várias tags.
 

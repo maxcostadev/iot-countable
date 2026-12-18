@@ -43,7 +43,7 @@ static std::string body(const TripRecord& r, const TripClock& clock) {
     return out;
 }
 
-void test_rfid04_body_has_passengers_and_uppercase_tags() {
+void test_rfid04_body_has_passengers_and_record_keeps_uppercase_tags() {
     // EPCs do quadro do leitor, passando pelo parser e pela janela
     static const uint8_t FRAME[] = {0xAA, 0x02, 0x22, 0x00, 0x11, 0xC9, 0x34, 0x00,
                                     0x30, 0x75, 0x1F, 0xEB, 0x70, 0x5C, 0x59, 0x04,
@@ -61,19 +61,20 @@ void test_rfid04_body_has_passengers_and_uppercase_tags() {
 
     TripRecord r = record(BOOT, EPOCH, EPOCH + 30);
     window.collect(r.startMs, &r.tags);
+    TEST_ASSERT_EQUAL_STRING("30751FEB705C5904E3D50D70", r.tags.tags[0]);
+    TEST_ASSERT_EQUAL_STRING("E2801170200012345678ABCD", r.tags.tags[1]);
     TripClock clock(log, BOOT);
     TEST_ASSERT_EQUAL_STRING(
         "{\"id\":\"" ID "\",\"start\":\"2026-11-05T14:00:00-03:00\","
-        "\"end\":\"2026-11-05T14:00:30-03:00\",\"passengers\":2,"
-        "\"tags\":[\"30751FEB705C5904E3D50D70\",\"E2801170200012345678ABCD\"]}",
+        "\"end\":\"2026-11-05T14:00:30-03:00\",\"passengers\":2}",
         body(r, clock).c_str());
 }
 
-void test_rfid05_no_tags_gives_zero_passengers_and_empty_list() {
+void test_rfid05_no_tags_gives_zero_passengers() {
     EventLog log;
     TripClock clock(log, BOOT);
     const std::string out = body(record(BOOT, EPOCH, EPOCH + 30), clock);
-    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"passengers\":0,\"tags\":[]}"));
+    TEST_ASSERT_NOT_NULL(strstr(out.c_str(), "\"passengers\":0}"));
 }
 
 void test_sto04_converts_millis_after_time_same_boot() {
@@ -156,8 +157,8 @@ void test_broken_stored_text_and_small_buffer_are_refused() {
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
-    RUN(test_rfid04_body_has_passengers_and_uppercase_tags);
-    RUN(test_rfid05_no_tags_gives_zero_passengers_and_empty_list);
+    RUN(test_rfid04_body_has_passengers_and_record_keeps_uppercase_tags);
+    RUN(test_rfid05_no_tags_gives_zero_passengers);
     RUN(test_sto04_converts_millis_after_time_same_boot);
     RUN(test_sto05_unconvertible_field_is_zeroed_other_kept);
     RUN(test_sto06_stored_epoch_used_in_later_boot);

@@ -13,7 +13,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 - [ ] 100% dos lançamentos completos chegam à API, mesmo depois de horas offline ou de uma noite desligada.
 - [ ] Do corte do feixe de chegada até o payload gravado na fila da partida: menos de 50 ms após a recepção do `ARRIVED`.
 - [ ] Nenhuma operação de rede atrasa a detecção do feixe nem o enlace LoRa.
-- [ ] Cada viagem leva o número de capacetes lidos na partida (`passengers`) e os EPCs (`tags`).
+- [ ] Cada viagem leva o número de capacetes lidos na partida (`passengers`); os EPCs ficam no registro local.
 - [ ] Viagens que ficam na fila quando a partida é desligada chegam à API com a hora real no dia seguinte.
 - [ ] Rede Wi-Fi e parâmetros das duas placas mudam pelo celular, sem regravar o firmware.
 
@@ -41,7 +41,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 
 | Assumption / decision | Chosen default | Rationale | Confirmed? |
 | --------------------- | -------------- | --------- | ---------- |
-| Unidade de registro | 1 registro por lançamento (cadeira), com `passengers` e `tags` no mesmo JSON | usuário: payload=one_trip_tags | y |
+| Unidade de registro | 1 registro por lançamento (cadeira), com `passengers`; os EPCs ficam só no registro local | usuário: payload=one_trip_tags, com `tags` retirado do envio pelo contrato de produção de 2026-12-18 | y |
 | Placas | partida: LilyGO T-A7670E (ESP32-WROVER-E) usada só pelo Wi-Fi; chegada: ESP32 DevKit comum | usuário: "eu ainda pretendo usar o Wifi da mesma placa LILYGO T-A7670E inicialmente dita que iria usar" | y |
 | Chip 4G da T-A7670E | sem alimentação: o firmware mantém o GPIO 12 (liga modem e SD) em LOW e não envia comandos AT | resposta do formulário `modem_powered_off=true`; doc LilyGO: "The modem power switch must be set to HIGH for the modem to supply power" | y |
 | Pinagem comum às duas placas | LoRa SCK/MISO/MOSI 18/19/23, NSS 32, RST 15, DIO0 39; sensor IR no 34 com pull-up externo de 10 kΩ | usuário, 2026-12-17: "ok tudo certo". Os pinos do modem (4, 5, 25, 26, 27, 33) ficam livres; 18/19/23/32/15/34/39/13/14 são os que a LilyGO usa na SimShield; o sensor fica fora do 39 por causa da errata de GPIO 36/39 | y |
@@ -50,9 +50,9 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Região e potência do R200 | região US 902–928 MHz (a mais próxima da faixa Anatel 902–907,5 / 915–928); potência inicial 26 dBm em `RFID_TX_POWER_DBM`, ajustável na instalação | o módulo cobre 860–960 MHz e precisa ser travado na faixa brasileira; se o R200 permitir excluir 907,5–915 MHz, o Design faz isso | n |
 | Máximo de passageiros | 2 por lançamento; com mais EPCs na janela, ficam os 2 lidos primeiro e o log registra `rfid: tag overflow` | usuário, 2026-12-17: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa". A escolha de quais 2 é o padrão do design | y |
 | Janela das tags | de 2000 ms antes até 2000 ms depois do primeiro corte do feixe | usuário: window=pm2 | y |
-| Corte sem tag lida | `"passengers": 0`, `"tags": []`; a API decide | usuário: no_tag=count_zero | y |
+| Corte sem tag lida | `"passengers": 0`; a API decide | usuário: no_tag=count_zero. **Conflito a decidir**: a API de produção responde 422 a `passengers` menor que 1 (conferido em 2026-12-18) e a viagem vai para `deadletter` | n |
 | Formato do EPC | hexadecimal maiúsculo, sem separadores (ex.: `E2801170200012345678ABCD`) | padrão de mercado para EPC Gen2 | n |
-| Contrato da API | `POST /tirolesa/trips` aceita os campos `passengers` e `tags` | o backend não está no repo; ajuste do lado da API | n |
+| Contrato da API | base `https://beachdunnas-gestur-api.vercel.app`; `POST /tirolesa/devices/heartbeat` sem corpo, 204; `POST /tirolesa/trips` com `id`, `start`, `end`, `passengers` | usuário, 2026-12-18: "Ajuste conforme essas informações aqui da API que sao de produção". A API não conhece `tags` | y |
 | Portal de configuração | Nas duas placas, modelo de roteador: rede própria `<DEVICE_ID>-setup` sempre ligada com a senha `AP_PASSWORD` do `config.h`; página em `http://192.168.4.1` e no IP da placa na rede configurada; login `PORTAL_USER` (padrão `admin`) e `PORTAL_PASSWORD` do `config.h` | usuário: "eu preciso que esse portal de configuração esteja disponivel nos dois esp32"; "parecido quando a gente configura um roteador colocando o SSID da rede e senha"; proposta aceita: "tudo ok" | y |
 | Campos do portal | SSID e senha da rede; `DEVICE_ID`, `NETWORK_ID`, `TRIP_TIMEOUT_MS`, `GROUP_WINDOW_MS`, `BEAM_DEBOUNCE_MS`; `RFID_TX_POWER_DBM` só na partida; usuário e senha do login e senha da rede própria | proposta aceita pelo usuário ("tudo ok") | y |
 | Onde ficam os valores do portal | NVS da placa, por cima dos padrões do `config.h`; sobrevivem ao interruptor | proposta aceita pelo usuário | y |
@@ -68,7 +68,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Chegada sem viagem aberta | ignora e registra no log | usuário | y |
 | Partida com viagem aberta | ignora e registra no log | usuário | y |
 | Hora | DS3231 com CR2032 só na partida dá a hora no boot; o NTP (`pool.ntp.br`) ajusta o DS3231 quando há Wi-Fi. Sem hora válida, a partida guarda `millis` + id do boot e converte depois | usuário confirmou DS3231 em 2026-11-09; chegada sem DS3231 desde a escolha do interruptor manual (2026-12-17) | y |
-| Hora não conversível | o campo vai como `0000-00-00T00:00:00-03:00`; a API identifica e corrige o registro. Só o campo não conversível é zerado | usuário: "mande uma string no mesmo formato necessario so que preenchida com 000000000" | y |
+| Hora não conversível | o campo vai como `0000-00-00T00:00:00-03:00`; a API identifica e corrige o registro. Só o campo não conversível é zerado | usuário: "mande uma string no mesmo formato necessario so que preenchida com 000000000". **Conflito a decidir**: a API de produção responde 422 à data zerada (conferido em 2026-12-18) e a viagem vai para `deadletter` | n |
 | Armazenamento cheio | para de contar e registra no log | usuário | y |
 | Pastas | `firmware/departure-ta7670e/` e `firmware/arrival-devkit/`, cada uma um projeto PlatformIO independente (AD-001) | usuário (pastas separadas) | y |
 | Painel web | fora do escopo | usuário: "retire o dashboard do escopo ele é pra ficar fora do escopo mesmo" | y |
@@ -93,7 +93,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Módulo DS3231 (partida) | ZS-042 (DS3231 + EEPROM AT24C32 + suporte de CR2032); na montagem sai o circuito de carga da bateria | usuário: "chip de memoria é AT24C32" | y |
 | Janela de operação | 8h às 18h, hora local | usuário, 2026-11-13: "vamos por de 8 as 18 horas" | y |
 
-**Open questions:** none. Os padrões com `n` estão registrados e não bloqueiam.
+**Open questions:** viagem sem capacete lido e viagem sem hora, que a API de produção recusa (2026-12-18). Os demais padrões com `n` estão registrados e não bloqueiam.
 
 ---
 
@@ -145,11 +145,11 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 1. The firmware de partida SHALL ler continuamente o leitor UHF pela UART2 (RX2 = GPIO 13, TX2 = GPIO 14) e guardar cada EPC lido com o instante da leitura em `millis` (RFID-01)
 2. WHEN uma viagem é aberta THEN o firmware de partida SHALL associar a ela cada EPC lido de 2000 ms antes até 2000 ms depois do primeiro corte do feixe (RFID-02)
 3. WHEN o mesmo EPC é lido várias vezes na janela THEN o firmware de partida SHALL contá-lo uma vez só (RFID-03)
-4. WHEN a viagem é gravada THEN o firmware de partida SHALL incluir `"passengers"` com o número de EPCs distintos e `"tags"` com os EPCs em hexadecimal maiúsculo (RFID-04)
-5. IF nenhum EPC é lido na janela, ou o leitor não responde THEN o firmware de partida SHALL gravar a viagem com `"passengers": 0` e `"tags": []` (RFID-05)
+4. WHEN a viagem é gravada THEN o firmware de partida SHALL enviar `"passengers"` com o número de EPCs distintos, sem enviar `tags`, e guardar os EPCs em hexadecimal maiúsculo no registro local (RFID-04)
+5. IF nenhum EPC é lido na janela, ou o leitor não responde THEN o firmware de partida SHALL gravar a viagem com `"passengers": 0` e nenhum EPC (RFID-05)
 6. IF o `ARRIVED` chega antes do fim da janela de 2000 ms THEN o firmware de partida SHALL gravar a viagem só quando a janela terminar (RFID-06)
 7. WHEN o firmware de partida inicia THEN ele SHALL configurar o R200 na região 902–928 MHz com a potência `RFID_TX_POWER_DBM` e pôr o leitor em inventário contínuo (RFID-07)
-8. IF mais de 2 EPCs distintos são lidos na janela THEN o firmware de partida SHALL gravar a viagem com `"passengers": 2` e 2 EPCs em `"tags"`, e registrar `rfid: tag overflow` (RFID-08)
+8. IF mais de 2 EPCs distintos são lidos na janela THEN o firmware de partida SHALL gravar a viagem com `"passengers": 2` e 2 EPCs no registro local, e registrar `rfid: tag overflow` (RFID-08)
 
 **Independent Test**: no `native`, o agregador de tags recebe leituras simuladas com tempos controlados (antes, dentro e depois da janela, repetidas) e um parser recebe quadros de referência do leitor.
 
@@ -460,7 +460,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 - O GPIO 12 é pino de strapping: nada externo pode puxá-lo para HIGH no boot, senão a flash entra em 1,8 V e a placa não liga.
 - Módulo ZS-042: o circuito de carga estraga uma CR2032 comum e sai na montagem.
 - Viagens na fila têm o epoch gravado (STO-06), então saem com a hora real na manhã seguinte. Só uma viagem gravada sem hora (DS3231 nunca ajustado e sem NTP) vai com `0000-00-00T00:00:00-03:00`.
-- A API precisa aceitar `passengers` e `tags`; se ela recusar com 400/422, as viagens vão para `deadletter`.
+- A API de produção recusa com 422 `passengers` menor que 1 e data zerada; hoje essas viagens vão para `deadletter` e não são reenviadas.
 - O R200 anuncia 0–5 m; com a antena de 4 dBi o alcance real em capacete deve ficar em 1–3 m. A antena precisa ficar a até ~2 m dos capacetes.
 - O protocolo serial do R200 vem de fontes de terceiros; o parser só fica certo depois de conferido com o módulo na bancada.
 - Parar de contar com a fila cheia contradiz "nunca perder contagem" do `copilot-instructions.md`; decisão do usuário. ~1,5 MB de LittleFS ≈ 15 mil viagens.
