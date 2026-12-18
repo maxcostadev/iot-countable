@@ -188,7 +188,7 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 ### TripJson (partida)
 - **Purpose**: montar o corpo do `POST /tirolesa/trips` e serializar o `TripRecord` da fila.
 - **Location**: `firmware/departure-ta7670e/lib/core/trip_json.{h,cpp}`
-- **Interfaces**: `size_t toBody(const TripRecord&, const TripClock&, uint32_t currentBootId, char* out, size_t cap)` → `{"id","start","end","passengers","tags"}`; `size_t toStored(const TripRecord&, …)`, `bool fromStored(const char*, TripRecord*)`
+- **Interfaces**: `size_t toBody(const TripRecord&, const TripClock&, uint32_t currentBootId, char* out, size_t cap)` → `{"id","start","end","passengers"}`; `size_t toStored(const TripRecord&, …)`, `bool fromStored(const char*, TripRecord*)`
 - **Covers**: RFID-04, RFID-05, STO-02, STO-05, STO-06
 
 ### TripQueue (partida)
@@ -300,7 +300,7 @@ struct TripRecord {       // /q/<seq>.json
   char     tags[2][63];           // EPC hex maiúsculo
 };
 // Enviado: {"id":"<uuid>","start":"2026-11-05T14:00:00-03:00","end":"...",
-//           "passengers":2,"tags":["E2801170200012345678ABCD","E28011702000ABCDEF012345"]}
+//           "passengers":2}
 ```
 
 `seq` e `bootId` da partida ficam no NVS. A chegada guarda o último `seq` só em RAM.

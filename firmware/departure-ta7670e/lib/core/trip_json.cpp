@@ -35,8 +35,7 @@ size_t toBody(const TripRecord& record, const TripClock& clock, char* out, size_
     doc["id"] = record.id;
     doc["start"] = start;
     doc["end"] = end;
-    doc["passengers"] = record.tags.count;
-    addTags(doc, record.tags);
+    doc["passengers"] = record.tags.count;  // os EPCs ficam só no registro local
     return writeJson(doc, out, cap);
 }
 

@@ -441,7 +441,7 @@ T33
 
 ### T17: TripJson
 
-**What**: Corpo do `POST /tirolesa/trips` (`id`, `start`, `end`, `passengers`, `tags`) com a regra de conversão por boot e o campo zerado, mais serialização do `TripRecord` para os arquivos da fila.
+**What**: Corpo do `POST /tirolesa/trips` (`id`, `start`, `end`, `passengers`) com a regra de conversão por boot e o campo zerado, mais serialização do `TripRecord` para os arquivos da fila.
 **Where**: `firmware/departure-ta7670e/lib/core/trip_json.cpp`
 **Depends on**: None (a Fase 4 termina antes)
 **Reuses**: ArduinoJson, `TripClock` (T15)
@@ -813,11 +813,11 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender
 **C14** - Quadros com CRC inválido ou outro `NETWORK_ID` são descartados (`BadCrc` / `WrongNetwork`) (LORA-05, AC 5)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_lora_protocol -a test_lora05_rejects_bad_crc_and_wrong_network`
 
-**C15** - O corpo leva `"passengers"` igual ao número de EPCs distintos e `"tags"` em hexadecimal maiúsculo (RFID-04, AC 4)
-Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid04_body_has_passengers_and_uppercase_tags`
+**C15** - O corpo leva `"passengers"` igual ao número de EPCs distintos e não leva `tags`; o registro guarda os EPCs em hexadecimal maiúsculo (RFID-04, AC 4)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid04_body_has_passengers_and_record_keeps_uppercase_tags`
 
-**C16** - Sem EPC na janela, o corpo leva `"passengers":0` e `"tags":[]` (RFID-05, AC 5)
-Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_zero_passengers_and_empty_list`
+**C16** - Sem EPC na janela, o corpo leva `"passengers":0` (RFID-05, AC 5)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_zero_passengers`
 
 **C17** - Uma leitura em -2000 ms e outra em +2000 ms do corte entram na viagem; -2001 e +2001 ficam fora (RFID-02, AC 2)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid02_window_is_minus2000_to_plus2000`
@@ -1007,6 +1007,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a t
 ## Handoff
 
 **Settled mid-build:** máximo de 2 passageiros: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa" (RFID-08); Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
+**Contrato de produção (2026-12-18):** usuário: "Ajuste conforme essas informações aqui da API que sao de produção"; `tags` sai do corpo (RFID-04, C15, C16)
 **Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned
 **Walk:** não feito - não há placas neste ambiente. As 12 verificações `Proof: walk` ficam para a bancada; a linha `Walked` só entra depois que forem executadas.
 
