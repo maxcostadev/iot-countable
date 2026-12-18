@@ -16,6 +16,8 @@ public:
     void begin(uint8_t rxPin, uint8_t txPin, uint8_t powerDbm, uint32_t nowMs);
     // Sem bloquear: lê o que chegou e manda no máximo um comando.
     void poll(uint32_t nowMs, TagWindow& window);
+    // Chegou um quadro válido nos últimos 5000 ms (CAL-04).
+    bool responding(uint32_t nowMs) const { return watchdog_.responding(nowMs); }
 
 private:
     void send(ReaderCommand command);

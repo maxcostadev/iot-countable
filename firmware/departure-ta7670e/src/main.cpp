@@ -16,8 +16,10 @@
 #include "beam_input.h"
 #include "config.h"
 #include "departure_machine.h"
+#include "heartbeat_log.h"
 #include "littlefs_store.h"
 #include "lora_radio.h"
+#include "measurements.h"
 #include "net_client.h"
 #include "nvs_config.h"
 #include "nvs_ids.h"
@@ -67,6 +69,19 @@ BeamFilter* filter;
 DepartureMachine* machine;
 HttpsClient* https;
 SyncOrchestrator* syncer;
+HeartbeatLog* heartbeats;  // o mutex dele também cobre o netClock, que a portalTask lê via rows()
+QueueLock* heartbeatLock;  // só da netTask e da portalTask: a tripTask nunca o usa (SYNC-10)
+
+// Medições para a página: a tripTask publica, a portalTask copia. O mutex só cobre a cópia da
+// struct (SYNC-10, CFG-10).
+const uint32_t MEASURE_PERIOD_MS = 200;  // no máximo 5 por segundo
+SemaphoreHandle_t measureMutex;
+Measurements published;
+std::atomic<uint32_t> publishedTagged(0);
+std::atomic<uint32_t> publishedUntagged(0);
+bool hasLastTrip = false;  // só da tripTask
+uint32_t lastTripMs = 0;
+uint32_t lastPublishMs = 0;
 
 uint16_t networkId;
 bool awaitingAck = false;
@@ -82,6 +97,7 @@ DeviceConfig defaultConfig() {
     d.groupWindowMs = GROUP_WINDOW_MS;
     d.beamDebounceMs = BEAM_DEBOUNCE_MS;
     d.rfidTxPowerDbm = RFID_TX_POWER_DBM;
+    d.rfidWindowMs = RFID_WINDOW_MS;
     strlcpy(d.portalUser, PORTAL_USER, sizeof(d.portalUser));
     strlcpy(d.portalPassword, PORTAL_PASSWORD, sizeof(d.portalPassword));
     strlcpy(d.apPassword, AP_PASSWORD, sizeof(d.apPassword));
@@ -108,11 +124,45 @@ uint32_t millisNow() { return millis(); }
 // Portal task.
 void fillStatus(PortalStatus* status) {
     status->queueSize = tripQueue->size();
+    status->tripsWithTag = publishedTagged;
+    status->tripsWithoutTag = publishedUntagged;
+    for (const AbsenceRow& row : heartbeats->rows(millis())) {
+        status->absences.push_back(PortalAbsence{row.start, row.end, row.duration, row.reason});
+    }
+    xSemaphoreTake(measureMutex, portMAX_DELAY);
+    status->measurements = published;
+    xSemaphoreGive(measureMutex);
+    status->measurements.nowMs = millis();
     const uint32_t epoch = statusEpoch;
     if (epoch == 0) return;
     char iso[26];
     TripClock::formatIso(epoch, iso);
     status->time = iso;
+}
+
+// tripTask: copia o que a página mostra e troca a struct sob o mutex.
+void publishMeasurements(uint32_t nowMs) {
+    if (nowMs - lastPublishMs < MEASURE_PERIOD_MS) return;
+    lastPublishMs = nowMs;
+    Measurements m;
+    m.nowMs = nowMs;
+    m.hasTripDuration = hasLastTrip;
+    m.tripDurationMs = lastTripMs;
+    for (const BeamCut& cut : filter->lastCuts()) {
+        m.cuts.push_back(MeasuredCut{cut.durationMs, cut.counted});
+    }
+    for (const TagSeen& tag : window->lastTags()) {
+        m.tags.push_back(MeasuredTag{tag.epc, tag.lastMs});
+    }
+    m.readerResponding = reader->responding(nowMs);
+    m.hasSignal = radio.hasSignal();
+    m.signalDbm = radio.lastRssiDbm();
+    m.signalMs = radio.lastSignalMs();
+    publishedTagged = machine->tripsWithTag();
+    publishedUntagged = machine->tripsWithoutTag();
+    xSemaphoreTake(measureMutex, portMAX_DELAY);
+    published = m;
+    xSemaphoreGive(measureMutex);
 }
 
 void handleAction(const Action& action) {
@@ -127,6 +177,8 @@ void handleAction(const Action& action) {
             radio.transmit(action.frame);  // ACK (LORA-01, LORA-03)
             break;
         case ActionType::Complete:
+            hasLastTrip = true;
+            lastTripMs = action.record.endMs - action.record.startMs;
             // a falha já sai no log da TripQueue
             if (tripQueue->push(action.record)) {
                 logger->log("trip stored");
@@ -179,6 +231,7 @@ void tripTask(void*) {
         handleAction(machine->tick(millis(), *window, *tripClock));
         window->prune(millis());  // sempre depois do tick
         transmitDue();
+        publishMeasurements(millis());
 
         tripQueue->persistEpochs(*tripClock);  // STO-04
         statusEpoch = static_cast<uint32_t>(tripClock->toEpoch(millis(), ids.bootId()));
@@ -192,7 +245,9 @@ bool ntpStarted = false;  // só da netTask
 bool readNtp() {
     NtpSample sample;
     if (!ntpStarted || !ntpRead(&sample.epochUtc, &sample.atMillis)) return false;
+    heartbeatLock->lock();  // a portalTask lê o netClock em rows()
     netClock->fromNtp(sample.epochUtc, sample.atMillis);
+    heartbeatLock->unlock();
     xQueueOverwrite(ntpSamples, &sample);
     if (netClock->rtcWriteDue(millis())) rtc.write(netClock->toEpoch(millis(), ids.bootId()));
     return true;
@@ -217,6 +272,7 @@ void netTask(void*) {
         startNtp();
         if (!SyncOrchestrator::mayStart(ntpStarted, millis())) continue;
         readNtp();
+        heartbeats->tick(millis());
 
         const bool enqueued = justEnqueued.exchange(false);
         if (syncer->due(millis(), enqueued)) {
@@ -255,13 +311,18 @@ void setup() {
     if (!tripQueue->begin()) logger->log("storage: unavailable");
 
     filter = new BeamFilter(config.beamDebounceMs);
-    window = new TagWindow(*logger);
+    window = new TagWindow(*logger, config.rfidWindowMs);
     machine = new DepartureMachine(config.networkId, config.tripTimeoutMs, config.groupWindowMs,
                                    ids, *tripQueue, *logger);
     https = new HttpsClient(API_BASE_URL, API_ROOT_CA, *logger);
     syncer = new SyncOrchestrator(*https, *tripQueue, *netClock, *logger, API_BASE_URL,
                                   API_DEVICE_KEY, API_DEVICE_KEY_PLACEHOLDER, millisNow);
     syncer->setTimeHook(awaitNtp);
+    heartbeatLock = new QueueLock();
+    heartbeats = new HeartbeatLog(*logger, *netClock, ids.bootId(), &files, heartbeatLock);
+    heartbeats->begin();  // depois do TripQueue::begin(), que monta o LittleFS
+    syncer->setHeartbeatMonitor(heartbeats);
+    measureMutex = xSemaphoreCreateMutex();
     ntpSamples = xQueueCreate(1, sizeof(NtpSample));
 
     beamInput.begin(PIN_BEAM);
