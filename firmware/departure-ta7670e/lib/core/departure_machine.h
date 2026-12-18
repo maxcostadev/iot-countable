@@ -64,6 +64,10 @@ public:
     uint32_t tripsWithTag() const { return tripsWithTag_; }
     uint32_t tripsWithoutTag() const { return tripsWithoutTag_; }
 
+    // Duração da última viagem concluída (CAL-01). Timeout não muda o valor.
+    bool hasLastTrip() const { return hasLastTrip_; }
+    uint32_t lastTripMs() const { return lastTripMs_; }
+
 private:
     enum class State { Idle, Open, ArrivedPendingTags };
 
@@ -82,4 +86,6 @@ private:
     uint16_t arrivedSeq_ = 0;  // último ARRIVED processado (LORA-03)
     uint32_t tripsWithTag_ = 0;
     uint32_t tripsWithoutTag_ = 0;
+    bool hasLastTrip_ = false;
+    uint32_t lastTripMs_ = 0;
 };

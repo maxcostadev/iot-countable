@@ -67,6 +67,8 @@ Action DepartureMachine::tick(uint32_t nowMs, const TagWindow& window, const Tri
         trip_.startEpoch = clock.toEpoch(trip_.startMs, trip_.bootId);
         trip_.endEpoch = clock.toEpoch(trip_.endMs, trip_.bootId);
         state_ = State::Idle;
+        hasLastTrip_ = true;
+        lastTripMs_ = trip_.endMs - trip_.startMs;
         if (trip_.tags.count > 0) {
             ++tripsWithTag_;
         } else {
