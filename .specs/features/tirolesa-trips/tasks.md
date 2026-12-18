@@ -1031,9 +1031,9 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Só um quadro com CRC e `NETWORK_ID` certos atualiza o valor
-- [ ] `bash scripts/check-shared-copies.sh` passa
-- [ ] A linha `**Build**` passa por completo
+- [x] Só um quadro com CRC e `NETWORK_ID` certos atualiza o valor
+- [x] `bash scripts/check-shared-copies.sh` passa
+- [x] A linha `**Build**` passa por completo
 
 **Tests**: none
 **Gate**: build

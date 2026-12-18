@@ -29,7 +29,11 @@ bool LoraRadio::poll(uint16_t networkId, Frame* out) {
     while (LoRa.available() && len < sizeof(data)) data[len++] = static_cast<uint8_t>(LoRa.read());
     // maior que o maior quadro: não é nosso
     if (static_cast<size_t>(size) > sizeof(data)) return false;
-    return decode(data, len, networkId, out) == DecodeResult::Ok;
+    if (decode(data, len, networkId, out) != DecodeResult::Ok) return false;
+    lastRssi_ = LoRa.packetRssi();
+    lastSignalMs_ = millis();
+    hasSignal_ = true;
+    return true;
 }
 
 void LoraRadio::transmit(const Frame& frame) {
