@@ -15,5 +15,5 @@
 - **Completed**: firmwares das duas placas compilam; o R200 recebe a lista de canais fora de 907,5–915 MHz no boot; nada gravado em placa; sem `git push`
 - **In-progress**: nenhum
 - **Next step**: bancada (16 checks `Proof: walk`), e só então escrever a linha `**Walked:**` e rodar `check_proofs.py` e `validate_verification.py`
-- **Blockers**: placas para o walk; decisão do usuário sobre quais 2 EPCs ficam quando há mais; uma mutação (`TagWindow` sem a janela salva) só é pega na bancada (C106)
+- **Blockers**: placas para o walk; uma mutação (`TagWindow` sem a janela salva) só é pega na bancada (C106)
 - **Uncommitted files**: `proofs.md`, regravado a cada `check_proofs.py` (`.claude/` excluída em `.git/info/exclude`)
