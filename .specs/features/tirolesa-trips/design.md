@@ -1,7 +1,7 @@
 # Tirolesa Trips Design
 
-**Spec**: `.specs/features/tirolesa-trips/spec.md` (revisão 6, aprovada em 2026-12-17)
-**Status**: Approved - revisão 5 do design (portal de configuração nas duas placas; sai o WiFiManager).
+**Spec**: `.specs/features/tirolesa-trips/spec.md` (revisão 8, aguardando aprovação)
+**Status**: Draft - revisão 6 do design (viagens com e sem tag, hora de 1970, `HeartbeatLog`, medições, janela das tags ajustável). A revisão 5 foi aprovada em 2026-12-17.
 
 ---
 
@@ -69,7 +69,7 @@ sequenceDiagram
     A->>A: feixe aberto >= BEAM_DEBOUNCE_MS depois do freio
     A->>D: ARRIVED(seq, delay_ms)
     D-->>A: ACK(seq)
-    D->>D: espera t0 + 2000 ms (RFID-06); tags distintas de [t0-2000, t0+2000]
+    D->>D: espera t0 + RFID_WINDOW_MS (RFID-06); tags distintas de t0 ± RFID_WINDOW_MS
     D->>D: grava {id,start,end,passengers,tags} + epochs (STO-01, STO-06)
     D->>API: POST /tirolesa/devices/heartbeat
     API-->>D: 2xx
@@ -143,8 +143,8 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 ### BeamFilter `*`
 - **Purpose**: transformar bordas do contato em cortes do feixe que duraram pelo menos `BEAM_DEBOUNCE_MS`.
 - **Location**: `firmware/*/lib/core/beam_filter.{h,cpp}`
-- **Interfaces**: `BeamFilter(uint32_t debounceMs)`; `void onEdge(bool open, uint32_t atMs)`; `bool poll(uint32_t nowMs, uint32_t* cutAtMs)` devolve um corte quando o contato está aberto há `>= debounceMs`, com o instante da abertura; um novo corte só sai depois que o contato voltar a fechar por `>= debounceMs`.
-- **Covers**: BEAM-02, BEAM-03, EDGE-02
+- **Interfaces**: `BeamFilter(uint32_t debounceMs)`; `void onEdge(bool open, uint32_t atMs)`; `bool poll(uint32_t nowMs, uint32_t* cutAtMs)` devolve um corte quando o contato está aberto há `>= debounceMs`, com o instante da abertura; um novo corte só sai depois que o contato voltar a fechar por `>= debounceMs`. `lastCuts()` devolve as últimas 5 aberturas já fechadas, com a duração e se viraram corte; por isso um repique do relé não esconde o corte real.
+- **Covers**: BEAM-02, BEAM-03, CAL-02, EDGE-02
 
 ### R200Codec (partida)
 - **Purpose**: montar os comandos do R200 e extrair EPCs do fluxo de bytes da UART.
@@ -155,9 +155,9 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 ### TagWindow (partida)
 - **Purpose**: guardar as leituras recentes e devolver os EPCs distintos de uma janela.
 - **Location**: `firmware/departure-ta7670e/lib/core/tag_window.{h,cpp}`
-- **Interfaces**: `add(const char* epc, uint32_t atMs)`; `size_t collect(uint32_t beamMs, TagList* out)` → EPCs distintos com `atMs` em `[beamMs-2000, beamMs+2000]`, na ordem da primeira leitura; `prune(uint32_t nowMs)` descarta leituras com mais de 4000 ms.
+- **Interfaces**: `add(const char* epc, uint32_t atMs)`; `size_t collect(uint32_t beamMs, TagList* out)` → EPCs distintos com `atMs` em `[beamMs-windowMs, beamMs+windowMs]`, na ordem da primeira leitura; `prune(uint32_t nowMs)` descarta leituras com mais de `2 * windowMs`; `windowMs` entra no construtor (500–5000, padrão 2000; o mínimo é o que o `MERGE_GAP_MS` de 1000 permite); `lastTags()` devolve as últimas 5 tags distintas com o instante da leitura, sem passar pelo `prune`.
 - **Bound**: anel de 64 leituras, até 2 EPCs por viagem (RFID-08); o excesso gera `rfid: tag overflow`.
-- **Covers**: RFID-02, RFID-03, RFID-05 (lista vazia), EDGE-02
+- **Covers**: RFID-02, RFID-03, RFID-05 (lista vazia), CFG-15, CAL-03, EDGE-02
 
 ### TripClock (partida)
 - **Purpose**: saber se há hora válida, converter `millis` em epoch e em ISO-8601 `-03:00`, e decidir quando gravar o NTP no DS3231.
@@ -165,7 +165,7 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 - **Interfaces**:
   - `void fromRtc(RtcReading r, uint32_t atMillis)` com `RtcReading{found, oscStopped, epochUtc}`: com `found && !oscStopped` a hora vira válida (CLK-02); `oscStopped` registra `rtc: time invalid` (CLK-03); `!found` registra `rtc: not found` (EDGE-04)
   - `void fromNtp(int64_t epochUtc, uint32_t atMillis)`; `bool rtcWriteDue(uint32_t nowMs)` verdadeiro na primeira hora NTP e depois a cada 3600000 ms (CLK-01)
-  - `bool hasTime()`, `int64_t toEpoch(uint32_t eventMillis, uint32_t bootId)` (0 quando não converte), `static void formatIso(int64_t epochUtc, char out[26])`, `static const char* ZERO_ISO` = `0000-00-00T00:00:00-03:00`
+  - `bool hasTime()`, `int64_t toEpoch(uint32_t eventMillis, uint32_t bootId)` (0 quando não converte), `static void formatIso(int64_t epochUtc, char out[26])`, `static const int64_t UNKNOWN_EPOCH` = 10800 (`1970-01-01T00:00:00-03:00`)
 - **Dependencies**: `ILog`
 - **Covers**: STO-02, STO-04, STO-05, CLK-01..03, EDGE-02, EDGE-04
 
@@ -175,9 +175,10 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 - **Interfaces**:
   - `Action onBeam(uint32_t cutAtMs)` → `OpenTrip{Frame depart}` | `Grouped` | `IgnoredTripOpen` | `IgnoredStorageFull`
   - `Action onArrived(uint16_t seq, uint32_t delayMs, uint32_t nowMs)` → `Pending{Frame ack}` | `DuplicateAck{Frame ack}` | `Unknown`
-  - `Action tick(uint32_t nowMs, const TagWindow&, const TripClock&)` → `Complete(TripRecord)` só depois de `t0 + 2000` (RFID-06), `TimedOut` ou nada
+  - `Action tick(uint32_t nowMs, const TagWindow&, const TripClock&)` → `Complete(TripRecord)` só depois de `t0 + window.windowMs()` (RFID-06), `TimedOut` ou nada
+  - `uint32_t taggedTrips()`, `uint32_t untaggedTrips()`: viagens concluídas desde o boot; sem EPC registra `trip without tag`; `lastTripMs()`: duração da última (CAL-01)
 - **Dependencies**: `IdSource` (UUID v4, `seq`, `bootId`), `bool storageFull()`, `ILog`
-- **Covers**: DEP-01..06, LORA-01 (partida), LORA-03, STO-01 (`end`), STO-06 (epoch no registro), RFID-02, RFID-06
+- **Covers**: RFID-10, CFG-14 (contagem), DEP-01..06, LORA-01 (partida), LORA-03, STO-01 (`end`), STO-06 (epoch no registro), RFID-02, RFID-06
 
 ### ArrivalMachine (chegada)
 - **Purpose**: estados `Disarmed → Armed(seq) → Disarmed`, janela de 3000 ms após `ARRIVED`, deduplicação de `DEPART`.
@@ -188,8 +189,8 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 ### TripJson (partida)
 - **Purpose**: montar o corpo do `POST /tirolesa/trips` e serializar o `TripRecord` da fila.
 - **Location**: `firmware/departure-ta7670e/lib/core/trip_json.{h,cpp}`
-- **Interfaces**: `size_t toBody(const TripRecord&, const TripClock&, uint32_t currentBootId, char* out, size_t cap)` → `{"id","start","end","passengers"}`; `size_t toStored(const TripRecord&, …)`, `bool fromStored(const char*, TripRecord*)`
-- **Covers**: RFID-04, RFID-05, STO-02, STO-05, STO-06
+- **Interfaces**: `size_t toBody(const TripRecord&, const TripClock&, uint32_t currentBootId, char* out, size_t cap)` → `{"id","start","end","passengers","identified"}`; `passengers` = EPCs distintos, no mínimo 1; `identified` = há pelo menos 1 EPC; sem hora, `start` = `UNKNOWN_EPOCH` e `end` = `start` + `(endMs - startMs) / 1000`; `size_t toStored(const TripRecord&, …)`, `bool fromStored(const char*, TripRecord*)`
+- **Covers**: RFID-04, RFID-05, RFID-09, STO-02, STO-05, STO-06
 
 ### TripQueue (partida)
 - **Purpose**: fila FIFO durável, um arquivo por viagem.
@@ -206,8 +207,18 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
   - `RoundResult runRound(uint32_t nowMs)` sobre `IHttpsClient::post(path, headers, body, &status)` → códigos de SYNC-03..08
   - Antes de qualquer request: recusa `API_BASE_URL` sem `https://` (SYNC-09) e `API_DEVICE_KEY` vazio ou igual a `API_DEVICE_KEY_PLACEHOLDER` (SYNC-13, log `config: API_DEVICE_KEY missing`)
   - `bool shouldResetWifi()` verdadeiro na 5ª rodada seguida com falha de rede (EDGE-01)
-- **Dependencies**: `TripQueue`, `TripClock`, `TripJson`, `ILog`
-- **Covers**: SYNC-01..09, SYNC-11..13, EDGE-01
+  - Cada tentativa de heartbeat é avisada ao `HeartbeatLog` por `setHeartbeatMonitor()`: aceita, ou recusada com o motivo. `IHttpsClient::online()` separa `sem Wi-Fi` de `sem resposta da API`
+- **Dependencies**: `TripQueue`, `TripClock`, `TripJson`, `HeartbeatLog`, `ILog`
+- **Covers**: SYNC-01..09, SYNC-11..13, EDGE-01, HB-03
+
+### HeartbeatLog (partida)
+- **Purpose**: registrar os períodos sem heartbeat aceito e entregar as linhas prontas para a página.
+- **Location**: `firmware/departure-ta7670e/lib/core/heartbeat_log.{h,cpp}`, sobre `IFileStore`
+- **Interfaces**: `begin()` depois de `TripQueue::begin()`, que monta o LittleFS; `accepted(nowMs)`; `failed(reason, status, nowMs)`; `tick(nowMs, const TripClock&)` abre a ausência aos 300000 ms e converte as horas; `std::vector<AbsenceRow> rows(nowMs)` com `{start, end, duration, reason}` em texto, da mais recente para a mais antiga
+- **Rules**: o início é o último heartbeat aceito, ou o boot; uma falha com menos de 300000 ms não vira ausência; o motivo é o da última tentativa; a duração vem dos `millis`, então existe mesmo sem hora
+- **Format**: `/hb.json` inteiro, escrito em `.tmp` e renomeado, com até 50 ausências (~6 KB). Gravado ao abrir, ao encerrar, ao converter a hora e a cada falha com ausência aberta (no máximo 1 vez a cada 5 min, salvo viagem nova), para o HB-08
+- **Concurrency**: `ILock` próprio; a `netTask` escreve e a `portalTask` lê
+- **Covers**: HB-01..05, HB-07..10, EDGE-02
 
 ### Portal de configuração `*`
 
@@ -230,8 +241,8 @@ A `portalTask` é a única dona do Wi-Fi: atende o `WebServer`, roda o `WifiSupe
 - **Location**: `firmware/*/lib/core/portal.{h,cpp}`
 - **Interfaces**: `PortalResponse handle(const PortalRequest{method, path, user, password, form}, const PortalStatus&)` → `{status, body, effect}` com `effect` = `None` | `ConnectWifi{ssid, pass}` | `Reboot`
 - **Routes**: `GET /` (status e formulários), `POST /wifi`, `POST /params`, `POST /reboot`. Sem login válido, 401 em todas.
-- **Rules**: texto do usuário (SSID, `DEVICE_ID`, log) sai com escape HTML; senha nunca é renderizada; o `Portal` não recebe `API_DEVICE_KEY` nem `API_BASE_URL` (CFG-11). `PortalStatus` leva rede, IP, eventos, configuração em uso e, só na partida, hora e tamanho da fila.
-- **Covers**: CFG-02, CFG-03, CFG-04, CFG-09, CFG-11
+- **Rules**: texto do usuário (SSID, `DEVICE_ID`, log) sai com escape HTML; senha nunca é renderizada; o `Portal` não recebe `API_DEVICE_KEY` nem `API_BASE_URL` (CFG-11). `PortalStatus` leva rede, IP, eventos, configuração em uso e, só na partida, hora, tamanho da fila, totais de viagens com e sem tag e as linhas de ausência. O `Portal` é igual nas duas placas e recebe as linhas já em texto. As medições chegam num `Measurements` (valores e instantes em `millis`), e o `Portal` formata e escreve `sem medição`.
+- **Covers**: CFG-02, CFG-03, CFG-04, CFG-09, CFG-11, CFG-14, CFG-15 (campo), HB-04..06, CAL-01..06
 
 ### WifiSupervisor `*`
 - **Purpose**: decidir quando conectar, desistir, tentar de novo e religar o Wi-Fi.
@@ -245,6 +256,9 @@ A `portalTask` é a única dona do Wi-Fi: atende o `WebServer`, roda o `WifiSupe
 - **Interfaces**: `bool poll(bool pressed, uint32_t nowMs)` verdadeiro uma vez por pressionamento. O adaptador chama `IConfigStore::clear()` (só o namespace `portal`) e reinicia.
 - **Covers**: CFG-08, EDGE-02
 
+### Medições entre tasks
+`Measurements` (`lib/core/measurements.h`, `*`) é uma cópia protegida por mutex próprio: a `tripTask` (na chegada, o `loop`) publica no máximo 5 vezes por segundo e só copia a struct com o mutex; a `portalTask` copia e formata fora dele (SYNC-10, CFG-10). O estado do leitor vem de `ReaderWatchdog::responding(nowMs)`, e o sinal LoRa, de `LoRa.packetRssi()` no `lora_radio`.
+
 ### Adapters (`src/`)
 - `beam_input.cpp` `*`: `attachInterrupt(34, isr, CHANGE)`; a ISR (`IRAM_ATTR`) põe `{nível, millis()}` numa fila FreeRTOS; o loop repassa ao `BeamFilter`. Pino de entrada sem pull-up interno (o 34 não tem).
 - `lora_radio.cpp` `*`: `SPI.begin(18,19,23,32)`, `LoRa.setPins(32,15,39)`, `LoRa.begin(433E6)`, SF10, BW 125 kHz, sync `0x34`, CRC; `poll()` chama `parsePacket()` e repassa os bytes ao `LoraProtocol::decode`; `transmit()` usa `beginPacket`/`write`/`endPacket()` e volta a ouvir.
@@ -253,7 +267,7 @@ A `portalTask` é a única dona do Wi-Fi: atende o `WebServer`, roda o `WifiSupe
 - `nvs_ids.cpp`: `IdSource` com `bootId` incrementado a cada boot, `seq` persistido e UUID v4 por `esp_random`.
 - `rtc_ds3231.cpp`: `Wire.begin(21,22)`; lê `RtcReading` no boot e grava a hora quando `rtcWriteDue()`.
 - `net_client.cpp` (partida): NTP (`configTime(0,0,"pool.ntp.br")`, hora válida quando `time()` > 2026-01-01) e `IHttpsClient` com `WiFiClientSecure::setCACert` + `HTTPClient` com timeout de 10 s (SYNC-09).
-- `nvs_config.cpp` `*`: `IConfigStore` sobre `Preferences`, namespace `portal`, um blob versionado.
+- `nvs_config.cpp` `*`: `IConfigStore` sobre `Preferences`, namespace `portal`, um blob versionado (versão 2, com `rfidWindowMs`; um blob da versão 1 é ignorado e valem os padrões do `config.h`).
 - `wifi_link.cpp` `*`: `WiFi.mode(WIFI_AP_STA)`, `softAP("<DEVICE_ID>-setup", AP_PASSWORD)` e os comandos do `WifiSupervisor`.
 - `portal_server.cpp` `*`: `WebServer` na porta 80, `portalTask` no core 0 com prioridade baixa, BOOT no GPIO 0, mutex no `EventLog`.
 - `main.cpp` (partida): `pinMode(12, OUTPUT); digitalWrite(12, LOW)` como primeira linha do `setup()` (PWR-06); log de `esp_reset_reason()` e `bootId` (PWR-03); RTC antes da `tripTask` (CLK-02); `tripTask` (core 1, prioridade alta): fotocélula, R200, LoRa, `DepartureMachine`, `ReliableSender`, gravação na fila; `netTask` (core 0, prioridade baixa): NTP e `SyncOrchestrator`; `portalTask` (core 0): portal e Wi-Fi. Falam por filas FreeRTOS e pelo mutex da `TripQueue` (SYNC-10).
@@ -300,14 +314,14 @@ struct TripRecord {       // /q/<seq>.json
   char     tags[2][63];           // EPC hex maiúsculo
 };
 // Enviado: {"id":"<uuid>","start":"2026-11-05T14:00:00-03:00","end":"...",
-//           "passengers":2}
+//           "passengers":2,"identified":true}
 ```
 
 `seq` e `bootId` da partida ficam no NVS. A chegada guarda o último `seq` só em RAM.
 
 ### `config.h` (constantes)
 
-Partida: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `API_BASE_URL` (https), `API_DEVICE_KEY`, `API_DEVICE_KEY_PLACEHOLDER`, `API_ROOT_CA`, `NETWORK_ID`, `TRIP_TIMEOUT_MS` (20000), `GROUP_WINDOW_MS` (3000), `BEAM_DEBOUNCE_MS` (50), `RFID_TX_POWER_DBM` (26), `MAX_QUEUED_TRIPS` (10000), pinos. Chegada: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `NETWORK_ID`, `TRIP_TIMEOUT_MS`, `GROUP_WINDOW_MS`, `BEAM_DEBOUNCE_MS`, pinos.
+Partida: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `API_BASE_URL` (https), `API_DEVICE_KEY`, `API_DEVICE_KEY_PLACEHOLDER`, `API_ROOT_CA`, `NETWORK_ID`, `TRIP_TIMEOUT_MS` (20000), `GROUP_WINDOW_MS` (3000), `BEAM_DEBOUNCE_MS` (50), `RFID_TX_POWER_DBM` (26), `RFID_WINDOW_MS` (2000), `MAX_QUEUED_TRIPS` (10000), pinos. Chegada: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `NETWORK_ID`, `TRIP_TIMEOUT_MS`, `GROUP_WINDOW_MS`, `BEAM_DEBOUNCE_MS`, pinos.
 
 ---
 
@@ -317,14 +331,15 @@ Partida: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `API_BASE
 |---|---|---|
 | Sem `ACK` após 5 tentativas | log `lora: no ack`; a partida cai no timeout | Viagem incompleta no log |
 | Corte do feixe menor que `BEAM_DEBOUNCE_MS` | descartado (BEAM-03) | Nenhum; se cortes reais forem descartados, baixar o valor no `config.h` |
-| R200 mudo ou desconectado | log `rfid: reader silent`, reconfiguração a cada 5 s; viagem com `passengers: 0` | A API decide (RFID-05) |
+| R200 mudo ou desconectado | log `rfid: reader silent`, reconfiguração a cada 5 s; viagem com `passengers: 1` e `identified: false` | O total sem tag sobe na página (RFID-05, CFG-14) |
 | Mais de 2 EPCs na janela | guarda os 2 primeiros e registra `rfid: tag overflow` | Ajustar a potência |
-| DS3231 ausente | log `rtc: not found`; hora só pelo NTP (EDGE-04) | Viagens sem Wi-Fi no boot vão com hora zerada |
+| DS3231 ausente | log `rtc: not found`; hora só pelo NTP (EDGE-04) | Viagens sem Wi-Fi no boot vão com a data de 1970 (STO-05) |
 | DS3231 com OSF = 1 | log `rtc: time invalid` até o NTP (CLK-03) | Igual ao anterior até o primeiro NTP |
 | Rede configurada não conecta em 30 s | rede própria continua ligada; nova tentativa em 5 min (CFG-12) | Operador ajusta pelo celular |
 | Parâmetro fora da faixa | salvamento recusado com o nome do campo (CFG-06) | Operador corrige e salva de novo |
 | `API_DEVICE_KEY` vazio ou placeholder | nenhum request; log `config: API_DEVICE_KEY missing` (SYNC-13) | Viagens acumulam até o `config.h` ser corrigido |
-| Heartbeat falha | rodada encerrada; nova tentativa em 5 min | Nenhum |
+| Heartbeat falha | rodada encerrada; nova tentativa em 5 min; aos 5 min sem heartbeat aceito, ausência registrada (HB-01) | Aparece na página |
+| `/hb.json` ilegível ou sem gravar | começa vazio ou segue em memória, com `heartbeat log: ...` no log | Histórico de ausências perdido; as viagens não mudam |
 | 5 rodadas seguidas sem rede | `WiFi.disconnect(true)` + reconexão | Nenhum |
 | Certificado da API não confere | trata como falha de rede (SYNC-04/08) e registra `tls: verify failed` | Viagens acumulam; trocar a CA no `config.h` |
 | 400/422 | o payload vai para `/dl/` | Exige ver o log |
@@ -342,7 +357,7 @@ Partida: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `API_BASE
 | `include/config.h` versionado | `include/config.h:51-52` | Hoje só tem placeholders, mas o novo `config.h` terá a `X-Device-Key` | `config.h` no `.gitignore` de cada pasta; só o `config.example.h` é versionado |
 | `LoRa.begin()` chama `SPI.begin()` sem pinos | `sandeepmistry/LoRa` `LoRa.cpp` | Pinos SPI errados se o core não usar o VSPI padrão | `SPI.begin(18,19,23,32)` antes; 18/19/23 já são o VSPI padrão; confirmado no primeiro teste de bancada (`LoRa.begin` retorna 1) |
 | `RTC_DS3231::now()` não acusa erro de I2C | RTClib `RTC_DS3231.cpp` | Hora lixo se o módulo soltar depois do boot | `begin()` no boot decide `found`; hora inválida (ano < 2026) é tratada como `oscStopped` |
-| Protocolo do R200 vindo de terceiros | `r200_codec.cpp` | Parser errado = `passengers: 0` sempre | Vetores de teste do PDF; na bancada, comparar um EPC lido com a etiqueta |
+| Protocolo do R200 vindo de terceiros | `r200_codec.cpp` | Parser errado = toda viagem sai sem tag | Vetores de teste do PDF; na bancada, comparar um EPC lido com a etiqueta |
 | Picos do R200 sem capacitor no 5 V | alimentação | Brownout ou VBUS < 5 V desliga a T-A7670E | PWR-02 medido na bancada; baixar `RFID_TX_POWER_DBM` se falhar |
 | GPIO 34/39 sem pull-up interno | `beam_input.cpp`, fiação | Entrada flutuando = cortes falsos | Pull-up externo de 10 kΩ obrigatório na fiação (BEAM-01) |
 | Rede própria sempre ligada, portal em HTTP | `portal_server.cpp` | Acesso indevido à configuração | WPA2 com `AP_PASSWORD` e login; aceito pelo usuário. Trocar os padrões antes de instalar |
@@ -362,4 +377,5 @@ Partida: `DEVICE_ID`, `AP_PASSWORD`, `PORTAL_USER`, `PORTAL_PASSWORD`, `API_BASE
 | Epoch no registro | `startEpoch`/`endEpoch` gravados quando há hora | A fila sobrevive ao interruptor e sai com hora real no dia seguinte (STO-06) |
 | Arquivos compartilhados | `lora_protocol`, `reliable_sender`, `beam_filter`, o core do portal, `beam_input.cpp`, `lora_radio.cpp`, `nvs_config.cpp`, `wifi_link.cpp`, `portal_server.cpp` copiados; `scripts/check-shared-copies.sh` compara | Aplicação do AD-001 a todo código comum às duas placas |
 | Board da T-A7670E | `board = esp32dev`, sem flags de PSRAM | O firmware não usa PSRAM; evita depender do perfil WROVER |
+| Histórico de ausências | um arquivo único com 50 entradas, reescrito | São poucos registros e poucas gravações; um arquivo por ausência gastaria um bloco de 4 KB da fila para cada uma |
 | Fila | um arquivo por viagem com rename atômico | Desligar no interruptor nunca deixa um JSON pela metade |
