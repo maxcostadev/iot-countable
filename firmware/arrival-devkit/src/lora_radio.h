@@ -19,7 +19,14 @@ public:
     bool poll(uint16_t networkId, Frame* out);
     // Síncrono: volta quando o pacote saiu (centenas de ms em SF10).
     void transmit(const Frame& frame);
+    // Sinal do último quadro válido (CRC e NETWORK_ID certos); só ele atualiza o valor (CAL-05).
+    bool hasSignal() const { return hasSignal_; }
+    int lastRssiDbm() const { return lastRssi_; }
+    uint32_t lastSignalMs() const { return lastSignalMs_; }
 
 private:
+    bool hasSignal_ = false;
+    int lastRssi_ = 0;
+    uint32_t lastSignalMs_ = 0;
     bool ready_ = false;
 };
