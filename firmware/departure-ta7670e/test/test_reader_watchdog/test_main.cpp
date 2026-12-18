@@ -18,12 +18,13 @@ static int g_selected = 0;
 void setUp() {}
 void tearDown() {}
 
-// Configura em `start`: os três comandos saem em start, +100 e +200.
+// Configura em `start`: os quatro comandos saem em start, +100, +200 e +300.
 static void configure(ReaderWatchdog& dog, uint32_t start) {
     dog.start(start);
     TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(start));
-    TEST_ASSERT_TRUE(ReaderCommand::SetPower == dog.poll(start + 100));
-    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(start + 200));
+    TEST_ASSERT_TRUE(ReaderCommand::SetChannels == dog.poll(start + 100));
+    TEST_ASSERT_TRUE(ReaderCommand::SetPower == dog.poll(start + 200));
+    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(start + 300));
 }
 
 void test_rfid07_boot_sends_region_power_then_multipoll_spaced() {
@@ -32,10 +33,42 @@ void test_rfid07_boot_sends_region_power_then_multipoll_spaced() {
     dog.start(1000);
     TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(1000));
     TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(1099));
-    TEST_ASSERT_TRUE(ReaderCommand::SetPower == dog.poll(1100));
+    TEST_ASSERT_TRUE(ReaderCommand::SetChannels == dog.poll(1100));
     TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(1199));
-    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(1200));
-    TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(1300));
+    TEST_ASSERT_TRUE(ReaderCommand::SetPower == dog.poll(1200));
+    TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(1299));
+    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(1300));
+    TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(1400));
+}
+
+// Roda o loop a cada 10 ms até a primeira leitura contínua e confere a ordem até ela.
+static void assertChannelsBeforeInventory(ReaderWatchdog& dog, uint32_t fromMs) {
+    bool region = false;
+    bool channels = false;
+    for (uint32_t now = fromMs; now < fromMs + 1000; now += 10) {
+        const ReaderCommand command = dog.poll(now);
+        if (command == ReaderCommand::SetRegion) region = true;
+        if (command == ReaderCommand::SetChannels) {
+            TEST_ASSERT_TRUE(region);  // trocar a região depois poderia refazer a lista
+            channels = true;
+        }
+        if (command == ReaderCommand::MultiPoll) {
+            TEST_ASSERT_TRUE(channels);
+            return;
+        }
+    }
+    TEST_FAIL_MESSAGE("sem leitura continua");
+}
+
+void test_rfid11_channels_are_set_before_every_inventory() {
+    EventLog log;
+    ReaderWatchdog dog(log);
+    dog.start(0);
+    assertChannelsBeforeInventory(dog, 0);
+    // leitor mudo por 5 s: pode ter reiniciado e perdido a lista
+    assertChannelsBeforeInventory(dog, 5000);
+    TEST_ASSERT_EQUAL_UINT(1, log.snapshot().size());
+    TEST_ASSERT_EQUAL_STRING("rfid: reader silent", log.snapshot()[0].c_str());
 }
 
 void test_rfid01_restarts_poll_when_the_inventory_ends() {
@@ -60,8 +93,9 @@ void test_rfid_reader_silent_for_5s_logs_and_reconfigures() {
     TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(6000));
     TEST_ASSERT_EQUAL_UINT(1, log.snapshot().size());
     TEST_ASSERT_EQUAL_STRING("rfid: reader silent", log.snapshot()[0].c_str());
-    TEST_ASSERT_TRUE(ReaderCommand::SetPower == dog.poll(6100));
-    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(6200));
+    TEST_ASSERT_TRUE(ReaderCommand::SetChannels == dog.poll(6100));
+    TEST_ASSERT_TRUE(ReaderCommand::SetPower == dog.poll(6200));
+    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(6300));
     // continua mudo: nova tentativa 5 s depois
     TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(11000));
     TEST_ASSERT_EQUAL_UINT(2, log.snapshot().size());
@@ -72,10 +106,10 @@ void test_edge02_watchdog_across_millis_rollover() {
     ReaderWatchdog dog(log);
     const uint32_t start = 0xFFFFFF00u;
     configure(dog, start);
-    dog.onFrame(start + 200);
-    TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(start + 699u));
-    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(start + 700u));
-    TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(start + 5200u));
+    dog.onFrame(start + 300);
+    TEST_ASSERT_TRUE(ReaderCommand::None == dog.poll(start + 799u));
+    TEST_ASSERT_TRUE(ReaderCommand::MultiPoll == dog.poll(start + 800u));
+    TEST_ASSERT_TRUE(ReaderCommand::SetRegion == dog.poll(start + 5300u));
 }
 
 void test_cal04_responding_within_5s_of_last_frame() {
@@ -105,6 +139,7 @@ int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
     RUN(test_rfid07_boot_sends_region_power_then_multipoll_spaced);
+    RUN(test_rfid11_channels_are_set_before_every_inventory);
     RUN(test_rfid01_restarts_poll_when_the_inventory_ends);
     RUN(test_rfid_reader_silent_for_5s_logs_and_reconfigures);
     RUN(test_edge02_watchdog_across_millis_rollover);

@@ -5,6 +5,7 @@ namespace {
 const size_t RX_BUFFER = 4096;
 const uint16_t POLL_COUNT = 0xFFFF;
 const uint8_t ERROR_INVALID_COMMAND = 0x17;
+const uint8_t ACK_CHANNELS = 0xA9;
 }  // namespace
 
 void R200Uart::begin(uint8_t rxPin, uint8_t txPin, uint8_t powerDbm, uint32_t nowMs) {
@@ -23,6 +24,8 @@ void R200Uart::poll(uint32_t nowMs, TagWindow& window) {
             window.add(event.epc, nowMs);
         } else if (event.type == R200Event::Error && event.code == ERROR_INVALID_COMMAND) {
             log_.log("rfid: invalid command");
+        } else if (event.type == R200Event::Ack && event.cmd == ACK_CHANNELS) {
+            log_.log("rfid: channels set");
         }
     }
     send(watchdog_.poll(nowMs));
@@ -34,6 +37,7 @@ void R200Uart::send(ReaderCommand command) {
     switch (command) {
         case ReaderCommand::None: return;
         case ReaderCommand::SetRegion: len = buildSetRegionUs(frame, sizeof(frame)); break;
+        case ReaderCommand::SetChannels: len = buildSetChannelsBrazil(frame, sizeof(frame)); break;
         case ReaderCommand::SetPower: len = buildSetPower(powerDbm_, frame, sizeof(frame)); break;
         case ReaderCommand::MultiPoll: len = buildMultiPoll(POLL_COUNT, frame, sizeof(frame)); break;
     }

@@ -408,8 +408,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-08 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-09 | P1: Identificar os capacetes | Tasks | In Tasks |
 | RFID-10 | P1: Identificar os capacetes | Tasks | In Tasks |
-| RFID-11 | P1: Identificar os capacetes | Tasks | In Tasks |
-| RFID-12 | P1: Identificar os capacetes | Tasks | In Tasks |
+| RFID-11 | P1: Identificar os capacetes | Tasks | Implementing |
+| RFID-12 | P1: Identificar os capacetes | Tasks | Implementing |
 | ARR-01 | P1: Detectar a chegada | Design | Implementing |
 | ARR-02 | P1: Detectar a chegada | Design | Implementing |
 | ARR-03 | P1: Detectar a chegada | Design | Implementing |
