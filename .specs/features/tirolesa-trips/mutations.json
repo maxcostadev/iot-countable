@@ -1,23 +1,23 @@
 [
   {
+    "file": "firmware/departure-ta7670e/lib/core/tag_window.cpp",
+    "old": "if (nowMs - spans_[i].lastMs > 2 * windowMs_) continue;",
+    "new": "if (nowMs - spans_[i].lastMs > 2 * WINDOW_MS) continue;",
+    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_tag_window -f test_departure_machine",
+    "label": "prune keeps the default 4000 ms instead of 2 * RFID_WINDOW_MS"
+  },
+  {
     "file": "firmware/departure-ta7670e/lib/core/beam_filter.cpp",
-    "old": "if (!lasted(nowMs)) return;",
-    "new": "if (open_ && !lasted(nowMs)) return;",
+    "old": "openingCounted_ = false;",
+    "new": "/* sem reiniciar */",
     "proof": "pio test -d firmware/departure-ta7670e -e native -f test_beam_filter",
-    "label": "beam rearms on any closure, ignoring the debounce"
+    "label": "a new opening inherits contou from the previous one"
   },
   {
-    "file": "firmware/departure-ta7670e/lib/core/trip_queue.cpp",
-    "old": "std::sort(seqs_.begin(), seqs_.end());",
-    "new": "/* sem ordenar */",
-    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_trip_queue",
-    "label": "queue not sorted by seq after restart"
-  },
-  {
-    "file": "firmware/departure-ta7670e/lib/core/reliable_sender.cpp",
-    "old": "if (seq == frame_.seq) active_ = false;",
-    "new": "(void)seq; active_ = false;",
-    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender",
-    "label": "ACK of any seq stops the resend"
+    "file": "firmware/departure-ta7670e/src/main.cpp",
+    "old": "window = new TagWindow(*logger, config.rfidWindowMs);",
+    "new": "window = new TagWindow(*logger);",
+    "proof": "pio run -d firmware/departure-ta7670e -e t-a7670e",
+    "label": "firmware ignores the saved RFID_WINDOW_MS"
   }
 ]
