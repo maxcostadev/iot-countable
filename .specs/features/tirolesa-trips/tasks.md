@@ -1116,10 +1116,10 @@ T49 → T50
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C107
-- [ ] `R200_COMMAND_MAX_BYTES` comporta o quadro de 45 bytes
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec`
-- [ ] Test count: ≥ 6 testes passam
+- [x] Teste nomeado na Check C107
+- [x] `R200_COMMAND_MAX_BYTES` comporta o quadro de 45 bytes
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec`
+- [x] Test count: ≥ 6 testes passam
 
 **Tests**: unit
 **Gate**: quick

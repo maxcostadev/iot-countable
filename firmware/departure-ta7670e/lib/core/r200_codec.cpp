@@ -12,6 +12,7 @@ const uint8_t CMD_REGION = 0x07;
 const uint8_t CMD_POLL = 0x22;
 const uint8_t CMD_MULTI_POLL = 0x27;
 const uint8_t CMD_STOP = 0x28;
+const uint8_t CMD_CHANNELS = 0xA9;
 const uint8_t CMD_POWER = 0xB6;
 const uint8_t CMD_ERROR = 0xFF;
 const size_t OVERHEAD = 7;  // AA Type Cmd PL PL ... Checksum DD
@@ -54,6 +55,20 @@ bool parseTag(const uint8_t* param, size_t len, char* epc) {
 size_t buildSetRegionUs(uint8_t* out, size_t cap) {
     const uint8_t us = 0x02;
     return buildCommand(CMD_REGION, &us, 1, out, cap);
+}
+
+size_t buildSetChannelsBrazil(uint8_t* out, size_t cap) {
+    // Centro do canal = 902,25 MHz + índice * 0,5 MHz. Os índices 11 a 25 caem em 907,5-915 MHz.
+    const uint8_t LAST_LOW = 10;
+    const uint8_t FIRST_HIGH = 26;
+    const uint8_t LAST_HIGH = 51;
+    const uint8_t COUNT = (LAST_LOW + 1) + (LAST_HIGH - FIRST_HIGH + 1);
+    uint8_t param[1 + COUNT];
+    size_t len = 0;
+    param[len++] = COUNT;
+    for (uint8_t ch = 0; ch <= LAST_LOW; ++ch) param[len++] = ch;
+    for (uint8_t ch = FIRST_HIGH; ch <= LAST_HIGH; ++ch) param[len++] = ch;
+    return buildCommand(CMD_CHANNELS, param, len, out, cap);
 }
 
 size_t buildSetPower(uint16_t dbm, uint8_t* out, size_t cap) {
