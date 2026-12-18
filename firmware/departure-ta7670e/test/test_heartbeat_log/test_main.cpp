@@ -3,6 +3,7 @@
 #include <unity.h>
 
 #include "heartbeat_log.h"
+#include "mem_file_store.h"
 
 // `-a <nome>` roda um único teste; um nome inexistente faz a suíte falhar.
 static const char* g_filter = nullptr;
@@ -164,6 +165,88 @@ void test_rows_are_newest_first() {
     TEST_ASSERT_EQUAL_STRING("API respondeu 500", rows[1].reason.c_str());
 }
 
+// Um boot sobre o mesmo sistema de arquivos em memória.
+struct BootRig {
+    EventLog log;
+    TripClock clock;
+    HeartbeatLog hb;
+    BootRig(MemFileStore& store, uint32_t bootId)
+        : clock(log, bootId), hb(log, clock, bootId, &store) {
+        hb.begin();
+    }
+};
+
+void test_hb07_keeps_last_50_after_restart() {
+    MemFileStore store;
+    {
+        BootRig boot(store, BOOT);
+        uint32_t t = 0;
+        for (int i = 0; i <= 50; ++i) {  // 51 ausências, a primeira com status 500
+            boot.hb.failed(HbFailure::ApiStatus, 500 + i, t + 1000);
+            boot.hb.tick(t + FIVE_MIN);
+            boot.hb.accepted(t + FIVE_MIN + 1000);
+            t += 400000;
+        }
+    }
+    BootRig next(store, BOOT + 1);
+    const std::vector<AbsenceRow> rows = next.hb.rows(0);
+    TEST_ASSERT_EQUAL_UINT(50, rows.size());
+    TEST_ASSERT_EQUAL_STRING("API respondeu 550", rows[0].reason.c_str());
+    TEST_ASSERT_EQUAL_STRING("API respondeu 501", rows[49].reason.c_str());
+    TEST_ASSERT_FALSE(store.files.count("/hb.json.tmp"));
+}
+
+void test_hb08_open_absence_is_closed_at_last_failure_on_boot() {
+    MemFileStore store;
+    {
+        BootRig boot(store, BOOT);
+        boot.clock.fromNtp(EPOCH, 0);
+        boot.hb.failed(HbFailure::NoWifi, 0, 1000);
+        boot.hb.tick(FIVE_MIN);                    // aberta; início no boot = 14:00:00
+        boot.hb.failed(HbFailure::NoApiResponse, 0, 600000);  // última falha: 14:10:00
+        boot.hb.tick(700000);                      // a placa é desligada aqui, ainda aberta
+    }
+    BootRig next(store, BOOT + 1);  // sem hora
+    const std::vector<AbsenceRow> rows = next.hb.rows(5000);
+    TEST_ASSERT_EQUAL_UINT(1, rows.size());
+    assertRow(rows[0], "2026-11-05 14:00:00", "2026-11-05 14:10:00", "10 min 0 s",
+              "sem resposta da API");
+    // e a ausência continua encerrada no boot seguinte
+    BootRig third(store, BOOT + 2);
+    TEST_ASSERT_EQUAL_STRING("2026-11-05 14:10:00", third.hb.rows(0)[0].end.c_str());
+}
+
+void test_hb10_converted_times_survive_restart() {
+    MemFileStore store;
+    {
+        BootRig boot(store, BOOT);
+        boot.hb.failed(HbFailure::NoWifi, 0, 1000);
+        boot.hb.tick(FIVE_MIN);
+        boot.hb.accepted(600000);
+        boot.clock.fromNtp(EPOCH + 3600, 700000);
+        boot.hb.tick(700000);
+    }
+    BootRig next(store, BOOT + 1);
+    assertRow(next.hb.rows(0)[0], "2026-11-05 14:48:20", "2026-11-05 14:58:20", "10 min 0 s",
+              "sem Wi-Fi");
+}
+
+void test_hb_unreadable_file_starts_empty_and_leaves_the_queue_alone() {
+    MemFileStore store;
+    store.files["/hb.json"] = "{not json";
+    store.files["/q/0000000001.json"] = "trip";
+    BootRig boot(store, BOOT);
+    TEST_ASSERT_EQUAL_UINT(0, boot.hb.rows(0).size());
+    TEST_ASSERT_EQUAL_UINT(1, boot.log.snapshot().size());
+    TEST_ASSERT_EQUAL_STRING("heartbeat log: unreadable file ignored", boot.log.snapshot()[0].c_str());
+    TEST_ASSERT_EQUAL_STRING("trip", store.files["/q/0000000001.json"].c_str());
+    // o registro segue funcionando e regrava o arquivo
+    boot.hb.failed(HbFailure::NoWifi, 0, 1000);
+    boot.hb.tick(FIVE_MIN);
+    BootRig next(store, BOOT + 1);
+    TEST_ASSERT_EQUAL_UINT(1, next.hb.rows(0).size());
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -176,6 +259,10 @@ int main(int argc, char** argv) {
     RUN(test_hb10_times_are_converted_when_clock_becomes_valid);
     RUN(test_edge02_absence_opens_across_millis_rollover);
     RUN(test_rows_are_newest_first);
+    RUN(test_hb07_keeps_last_50_after_restart);
+    RUN(test_hb08_open_absence_is_closed_at_last_failure_on_boot);
+    RUN(test_hb10_converted_times_survive_restart);
+    RUN(test_hb_unreadable_file_starts_empty_and_leaves_the_queue_alone);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }

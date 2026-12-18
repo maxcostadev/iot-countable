@@ -862,10 +862,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C88 e C89
-- [ ] Um `/hb.json` ilegível começa vazio, com log, sem tocar em `/q`
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log`
-- [ ] Test count: ≥ 11 testes passam
+- [x] Testes nomeados nas Checks C88 e C89
+- [x] Um `/hb.json` ilegível começa vazio, com log, sem tocar em `/q`
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log`
+- [x] Test count: ≥ 11 testes passam
 
 **Tests**: unit
 **Gate**: quick
