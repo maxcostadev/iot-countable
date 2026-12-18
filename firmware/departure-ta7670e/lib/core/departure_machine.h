@@ -1,5 +1,5 @@
 // Estados da viagem na partida: Idle -> Open -> ArrivedPendingTags -> (Complete | TimedOut).
-// (DEP-01..06, LORA-01, LORA-03, STO-01, STO-06, RFID-02, RFID-06). Não é thread-safe.
+// (DEP-01..06, LORA-01, LORA-03, STO-01, STO-06, RFID-02, RFID-06, RFID-10, CFG-14). Não é thread-safe.
 // Quem chama: onBeam/onArrived conforme os eventos, e tick() a cada volta do loop,
 // antes de TagWindow::prune().
 #pragma once
@@ -60,6 +60,10 @@ public:
     Action onArrived(uint16_t seq, uint32_t delayMs, uint32_t nowMs);
     Action tick(uint32_t nowMs, const TagWindow& window, const TripClock& clock);
 
+    // Viagens concluídas desde o boot, por tipo (CFG-14). Timeout não conta.
+    uint32_t tripsWithTag() const { return tripsWithTag_; }
+    uint32_t tripsWithoutTag() const { return tripsWithoutTag_; }
+
 private:
     enum class State { Idle, Open, ArrivedPendingTags };
 
@@ -76,4 +80,6 @@ private:
     bool tagsCollected_ = false;
     bool hasArrived_ = false;
     uint16_t arrivedSeq_ = 0;  // último ARRIVED processado (LORA-03)
+    uint32_t tripsWithTag_ = 0;
+    uint32_t tripsWithoutTag_ = 0;
 };
