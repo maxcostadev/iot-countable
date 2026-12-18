@@ -1090,8 +1090,8 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Nenhuma menção a `0000-00-00` nem a `passengers` 0
-- [ ] A calibração começa com 600000 ms de tempo máximo nas duas placas e diz que medida orienta cada ajuste
+- [x] Nenhuma menção a `0000-00-00` nem a `passengers` 0
+- [x] A calibração começa com 600000 ms de tempo máximo nas duas placas e diz que medida orienta cada ajuste
 
 **Tests**: none
 **Gate**: build
