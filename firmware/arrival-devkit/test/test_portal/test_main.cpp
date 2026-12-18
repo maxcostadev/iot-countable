@@ -298,6 +298,67 @@ void test_user_text_is_html_escaped_and_passwords_are_never_shown() {
     assertLacks(res.body, "segredo");
 }
 
+static PortalAbsence absence(const char* start, const char* end, const char* duration,
+                             const char* reason) {
+    PortalAbsence a;
+    a.start = start;
+    a.end = end;
+    a.duration = duration;
+    a.reason = reason;
+    return a;
+}
+
+void test_cfg14_page_shows_trip_totals_by_type() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true);
+    PortalStatus s = status();
+    s.tripsWithTag = 12;
+    s.tripsWithoutTag = 3;
+    const PortalResponse res = portal.handle(request("GET", "/"), s);
+    assertHas(res.body, "Viagens com tag: 12");
+    assertHas(res.body, "Viagens sem tag: 3");
+    Portal arrival(store, defaults(), false);
+    const PortalResponse other = arrival.handle(request("GET", "/"), s);
+    assertLacks(other.body, "Viagens com tag");
+    assertLacks(other.body, "Viagens sem tag");
+}
+
+void test_hb04_page_lists_absences_newest_first() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true);
+    PortalStatus s = status();
+    s.absences.push_back(absence("2026-12-18 10:00:00", "em andamento", "1 h 2 min 5 s",
+                                 "API respondeu 503"));
+    s.absences.push_back(absence("2026-12-17 08:00:00", "2026-12-17 08:10:00", "10 min 0 s",
+                                 "sem Wi-Fi"));
+    s.absences.push_back(absence("sem hora", "sem hora", "45 s", "sem resposta da API"));
+    const std::string body = portal.handle(request("GET", "/"), s).body;
+    assertHas(body, "Início: 2026-12-18 10:00:00");
+    assertHas(body, "Fim: em andamento");
+    assertHas(body, "Duração: 1 h 2 min 5 s");
+    assertHas(body, "Motivo: API respondeu 503");
+    assertHas(body, "Início: 2026-12-17 08:00:00");
+    assertHas(body, "Fim: 2026-12-17 08:10:00");
+    assertHas(body, "Duração: 10 min 0 s");
+    assertHas(body, "Motivo: sem Wi-Fi");
+    assertHas(body, "Início: sem hora");
+    const size_t first = body.find("Início: 2026-12-18 10:00:00");
+    const size_t second = body.find("Início: 2026-12-17 08:00:00");
+    const size_t third = body.find("Início: sem hora");
+    TEST_ASSERT_TRUE(first < second);
+    TEST_ASSERT_TRUE(second < third);
+}
+
+void test_hb06_empty_list_message_only_on_departure() {
+    MemConfigStore store;
+    Portal departure(store, defaults(), true);
+    assertHas(departure.handle(request("GET", "/"), status()).body, "Nenhuma ausência registrada");
+    Portal arrival(store, defaults(), false);
+    const std::string body = arrival.handle(request("GET", "/"), status()).body;
+    assertLacks(body, "Nenhuma ausência registrada");
+    assertLacks(body, "Ausências");
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -313,6 +374,9 @@ int main(int argc, char** argv) {
     RUN(test_cfg09_status_page_shows_network_ip_events_time_and_queue);
     RUN(test_arrival_page_has_no_time_queue_or_reader_power);
     RUN(test_user_text_is_html_escaped_and_passwords_are_never_shown);
+    RUN(test_cfg14_page_shows_trip_totals_by_type);
+    RUN(test_hb04_page_lists_absences_newest_first);
+    RUN(test_hb06_empty_list_message_only_on_departure);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
