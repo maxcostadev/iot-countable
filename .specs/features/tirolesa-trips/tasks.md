@@ -1010,10 +1010,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C97, C99 e C102
-- [ ] `bash scripts/check-shared-copies.sh` passa
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_portal; pio test -d firmware/arrival-devkit -e native -f test_portal`
-- [ ] Test count: ≥ 18 testes passam em cada placa
+- [x] Testes nomeados nas Checks C97, C99 e C102
+- [x] `bash scripts/check-shared-copies.sh` passa
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_portal; pio test -d firmware/arrival-devkit -e native -f test_portal`
+- [x] Test count: ≥ 18 testes passam em cada placa
 
 **Tests**: unit
 **Gate**: full

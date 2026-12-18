@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "device_config.h"
+#include "measurements.h"
 
 struct PortalRequest {
     std::string method;  // "GET" ou "POST"
@@ -31,6 +32,7 @@ struct PortalStatus {
     size_t queueSize = 0;             // só na partida
     size_t tripsWithTag = 0;          // só na partida: concluídas desde o boot (CFG-14)
     size_t tripsWithoutTag = 0;       // só na partida
+    Measurements measurements;            // CAL-01..06; a chegada só usa cortes e sinal
     std::vector<PortalAbsence> absences;  // só na partida; da mais recente para a mais antiga
 };
 

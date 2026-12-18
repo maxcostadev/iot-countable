@@ -8,7 +8,7 @@ A=firmware/departure-ta7670e
 B=firmware/arrival-devkit
 
 # Core e suítes: obrigatórios nas duas pastas.
-files=(lib/core/mem_config_store.h)
+files=(lib/core/mem_config_store.h lib/core/measurements.h)
 for module in lora_protocol reliable_sender beam_filter event_log device_config portal \
     wifi_supervisor boot_hold; do
     files+=("lib/core/$module.h" "lib/core/$module.cpp" "test/test_$module/test_main.cpp")
