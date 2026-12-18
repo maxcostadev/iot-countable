@@ -11,9 +11,9 @@
 ## Handoff
 
 - **Feature**: tirolesa-trips (`.specs/features/tirolesa-trips/`)
-- **Phase / Task**: Execute - T1–T33 commitadas; Verifier rodado e 6 dos 7 achados fechados; máximo de 2 passageiros (RFID-08); `check_proofs.py --mutations`: 71 verificações passam, 12 de bancada pendentes, 3 de 3 mutações mortas
-- **Completed**: firmwares das duas placas compilam; nada gravado em placa; sem `git push`
+- **Phase / Task**: Execute - T1–T50 commitadas (revisão 9 da spec); os 5 achados do Verifier das revisões 7 e 8 estão fechados
+- **Completed**: firmwares das duas placas compilam; o R200 recebe a lista de canais fora de 907,5–915 MHz no boot; nada gravado em placa; sem `git push`
 - **In-progress**: nenhum
-- **Next step**: decisão do usuário sobre quais 2 EPCs ficam quando há mais, e a região do R200; bancada (checks `Proof: walk`), e só então escrever a linha `**Walked:**` e rodar `check_proofs.py` e `validate_verification.py`
-- **Blockers**: placas para o walk; duas decisões do usuário
-- **Uncommitted files**: nenhum (`.claude/` excluída em `.git/info/exclude`)
+- **Next step**: bancada (16 checks `Proof: walk`), e só então escrever a linha `**Walked:**` e rodar `check_proofs.py` e `validate_verification.py`
+- **Blockers**: placas para o walk; decisão do usuário sobre quais 2 EPCs ficam quando há mais; uma mutação (`TagWindow` sem a janela salva) só é pega na bancada (C106)
+- **Uncommitted files**: `proofs.md`, regravado a cada `check_proofs.py` (`.claude/` excluída em `.git/info/exclude`)
