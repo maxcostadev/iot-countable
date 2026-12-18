@@ -1,6 +1,6 @@
 # tirolesa-trips proofs
 
-**HEAD**: 9b0d302
+**HEAD**: a41ed09
 **Tree**: clean
 **Result**: 71 pass, 12 fail; mutations 3 killed, 0 not
 
@@ -20,7 +20,7 @@
 | C12 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_lora01_valid_arrived_is_ack` | count unknown | - | pass |
 | C13 | `pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender -a test_lora02_resends_every_1500ms_u` | count unknown | - | pass |
 | C14 | `pio test -d firmware/departure-ta7670e -e native -f test_lora_protocol -a test_lora05_rejects_bad_crc_and_wron` | count unknown | - | pass |
-| C15 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid04_body_has_passengers_and_uppe` | count unknown | - | pass |
+| C15 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid04_body_has_passengers_and_reco` | count unknown | - | pass |
 | C16 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_zero_passenger` | count unknown | - | pass |
 | C17 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid02_window_is_minus2000_to_plus` | count unknown | - | pass |
 | C18 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid03_repeated_epc_counted_once` | count unknown | - | pass |
