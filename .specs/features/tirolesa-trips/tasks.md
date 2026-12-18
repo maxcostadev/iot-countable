@@ -9,8 +9,9 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/tirolesa-trips/design.md`
-**Status**: Approved - T1–T33 concluídas; T34–T48 (revisões 7 e 8 da spec) a executar
-**Approved**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs"
+**Status**: Approved - T1–T48 concluídas; T49–T50 (revisão 9 da spec, achado 5 do Verifier) a executar
+**Approved**: 2026-12-18 - user: "sim prossiga corrigindo conforme sua sugestão para o bom funcionamento"
+**Previous approval**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs"
 **Previous approval**: 2026-12-17 - user: "aprovo as tasks pode executar com os sub-agents"
 **Mutations**: 3
 **Build**: `pio run -d firmware/departure-ta7670e -e t-a7670e; pio run -d firmware/arrival-devkit -e esp32dev; pio test -d firmware/departure-ta7670e -e native; pio test -d firmware/arrival-devkit -e native; bash scripts/check-shared-copies.sh; bash scripts/check-arrival-no-api.sh`
@@ -107,6 +108,12 @@ T38 → T39 → T40 → T41 → T42
 
 ```
 T43 → T44 → T45 → T46 → T47 → T48
+```
+
+### Phase 12: Canais do R200
+
+```
+T49 → T50
 ```
 
 ---
@@ -1099,6 +1106,47 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 ---
 
+### T49: R200Codec: lista de canais
+
+**What**: `buildSetChannelsBrazil` monta o comando `A9` com os canais 0–10 e 26–51 da região US.
+**Where**: `firmware/departure-ta7670e/lib/core/r200_codec.cpp`
+**Depends on**: None (a Fase 11 termina antes)
+**Reuses**: `buildCommand`
+**Requirement**: RFID-11
+
+**Done when**:
+
+- [ ] Teste nomeado na Check C107
+- [ ] `R200_COMMAND_MAX_BYTES` comporta o quadro de 45 bytes
+- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec`
+- [ ] Test count: ≥ 6 testes passam
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(departure): build the reader channel list for the brazilian band`
+
+---
+
+### T50: Mandar a lista de canais na configuração do leitor
+
+**What**: O `ReaderWatchdog` pede a lista de canais entre a região e a potência, o `r200_uart` a envia e registra `rfid: channels set` quando o leitor aceita; o README explica o evento.
+**Where**: `firmware/departure-ta7670e/lib/core/reader_watchdog.cpp`
+**Depends on**: T49
+**Reuses**: `SEQUENCE`, `R200Uart::send`
+**Requirement**: RFID-07, RFID-11, RFID-12
+
+**Done when**:
+
+- [ ] Teste nomeado na Check C108
+- [ ] A reconfiguração depois de 5 s de silêncio manda a lista de novo
+- [ ] A linha `**Build**` passa por completo
+
+**Tests**: unit
+**Gate**: build
+**Commit**: `feat(departure): keep the tag reader out of 907.5-915 MHz`
+
+---
+
 ## Checks
 
 **C1** - O primeiro corte sem viagem aberta abre uma viagem com UUID v4 válido e `start` (DEP-01, AC 1)
@@ -1419,6 +1467,15 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 **C103** - Uma viagem real na bancada aparece nas medições das duas páginas, com o sinal LoRa de cada lado (CAL-01..05)
 Proof: walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, leitor respondendo e dBm aparecem; fazer uma viagem com tag e outra sem, e a página da partida mostra 1 viagem com tag e 1 sem (CFG-14)
 
+**C107** - O comando `A9` leva 37 canais, todos dentro de 902–907,5 ou 915–928 MHz, byte a byte conforme o protocolo (RFID-11, AC 11)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec -a test_rfid11_channel_list_stays_out_of_907_5_to_915`
+
+**C108** - No boot e na reconfiguração, a lista de canais sai depois da região e antes do inventário (RFID-11, AC 11)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog -a test_rfid11_channels_are_set_before_every_inventory`
+
+**C109** - O R200 real aceita a lista de canais e continua lendo tags (RFID-11, RFID-12)
+Proof: walk - ligar a partida pelo interruptor com uma tag na antena: o log mostra rfid: channels set, não mostra rfid: invalid command, e a tag aparece na página
+
 ---
 
 ## Handoff
@@ -1426,14 +1483,14 @@ Proof: walk - fazer uma viagem simulada com uma tag na antena e recarregar as du
 **Settled mid-build:** máximo de 2 passageiros: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa" (RFID-08); Dockerfile e docker-compose.yml da raiz: "pode apagar" (apagados em commit próprio)
 **Contrato de produção (2026-12-18):** usuário: "Ajuste conforme essas informações aqui da API que sao de produção"; `tags` sai do corpo (RFID-04, C15, C16)
 **Dispatched:** B1 (T1–T6), HEAD addb3e4, returned; B2 (T7–T12), HEAD 96479b1, returned; B3 (T13–T19), HEAD e808b30, returned; B4 (T20–T26), HEAD 652b7c4, returned; B5 (T27–T33), HEAD 8312763, returned; Verifier, HEAD dd104c5, returned; B6 (T34–T42), HEAD 2e36d58, returned; B7 (T43–T48), HEAD 695fb72, returned; Verifier 2, HEAD f52c756, returned
-**Walk:** não feito - não há placas neste ambiente. As 12 verificações `Proof: walk` ficam para a bancada; a linha `Walked` só entra depois que forem executadas.
+**Walk:** não feito - não há placas neste ambiente. As 16 verificações `Proof: walk` ficam para a bancada; a linha `Walked` só entra depois que forem executadas.
 
 ---
 
 ## Phase Execution Map
 
 ```
-Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5 → Phase 6 → Phase 7 → Phase 8 → Phase 9 → Phase 10 → Phase 11
+Phase 1 → Phase 2 → Phase 3 → Phase 4 → Phase 5 → Phase 6 → Phase 7 → Phase 8 → Phase 9 → Phase 10 → Phase 11 → Phase 12
 
 Phase 1:  T1 → T2 → T3
 Phase 2:  T4 → T5 → T6
@@ -1446,6 +1503,7 @@ Phase 8:  T33
 Phase 9:  T34 → T35 → T36 → T37
 Phase 10: T38 → T39 → T40 → T41 → T42
 Phase 11: T43 → T44 → T45 → T46 → T47 → T48
+Phase 12: T49 → T50
 ```
 
-Batches (≈7 tarefas, fases inteiras): **B1** = Fases 1–2 (T1–T6), **B2** = Fase 3 (T7–T12), **B3** = Fases 4–5 (T13–T19), **B4** = Fase 6 (T20–T26), **B5** = Fases 7–8 (T27–T33), **B6** = Fases 9–10 (T34–T42), **B7** = Fase 11 (T43–T48).
+Batches (≈7 tarefas, fases inteiras): **B1** = Fases 1–2 (T1–T6), **B2** = Fase 3 (T7–T12), **B3** = Fases 4–5 (T13–T19), **B4** = Fase 6 (T20–T26), **B5** = Fases 7–8 (T27–T33), **B6** = Fases 9–10 (T34–T42), **B7** = Fase 11 (T43–T48). A Fase 12 (T49–T50) é executada sem sub-agente.

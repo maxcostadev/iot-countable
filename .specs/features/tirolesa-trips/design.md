@@ -149,8 +149,8 @@ Arquivos com `*` existem nas duas pastas com conteúdo idêntico; `scripts/check
 ### R200Codec (partida)
 - **Purpose**: montar os comandos do R200 e extrair EPCs do fluxo de bytes da UART.
 - **Location**: `firmware/departure-ta7670e/lib/core/r200_codec.{h,cpp}`
-- **Interfaces**: `buildSetRegionUs`, `buildSetPower(uint16_t dbm, …)`, `buildMultiPoll(uint16_t count, …)`, `buildStopPoll(…)`; `class R200Parser { bool feed(uint8_t b, R200Event* out); }` aceita quadros fatiados e descarta lixo e checksum errado. `R200Event` = `TagRead{epc}` | `Ack{cmd}` | `Error{code}`
-- **Covers**: RFID-01 (bytes), RFID-04 (EPC em hexadecimal maiúsculo), RFID-07 (bytes dos comandos)
+- **Interfaces**: `buildSetRegionUs`, `buildSetChannelsBrazil`, `buildSetPower(uint16_t dbm, …)`, `buildMultiPoll(uint16_t count, …)`, `buildStopPoll(…)`; `class R200Parser { bool feed(uint8_t b, R200Event* out); }` aceita quadros fatiados e descarta lixo e checksum errado. `R200Event` = `TagRead{epc}` | `Ack{cmd}` | `Error{code}`
+- **Covers**: RFID-01 (bytes), RFID-04 (EPC em hexadecimal maiúsculo), RFID-07 e RFID-11 (bytes dos comandos)
 
 ### TagWindow (partida)
 - **Purpose**: guardar as leituras recentes e devolver os EPCs distintos de uma janela.
@@ -262,7 +262,7 @@ A `portalTask` é a única dona do Wi-Fi: atende o `WebServer`, roda o `WifiSupe
 ### Adapters (`src/`)
 - `beam_input.cpp` `*`: `attachInterrupt(34, isr, CHANGE)`; a ISR (`IRAM_ATTR`) põe `{nível, millis()}` numa fila FreeRTOS; o loop repassa ao `BeamFilter`. Pino de entrada sem pull-up interno (o 34 não tem).
 - `lora_radio.cpp` `*`: `SPI.begin(18,19,23,32)`, `LoRa.setPins(32,15,39)`, `LoRa.begin(433E6)`, SF10, BW 125 kHz, sync `0x34`, CRC; `poll()` chama `parsePacket()` e repassa os bytes ao `LoraProtocol::decode`; `transmit()` usa `beginPacket`/`write`/`endPacket()` e volta a ouvir.
-- `r200_uart.cpp`: `Serial2.begin(115200, SERIAL_8N1, 13, 14)`; no boot envia região US, potência `RFID_TX_POWER_DBM` e leitura contínua (RFID-07), refeita quando termina; sem quadro por 5 s registra `rfid: reader silent` e reconfigura.
+- `r200_uart.cpp`: `Serial2.begin(115200, SERIAL_8N1, 13, 14)`; no boot envia região US, lista de canais (RFID-11), potência `RFID_TX_POWER_DBM` e leitura contínua (RFID-07), refeita quando termina; a resposta ao `A9` registra `rfid: channels set` (RFID-12); sem quadro por 5 s registra `rfid: reader silent` e reconfigura.
 - `littlefs_store.cpp`: `IFileStore` sobre LittleFS.
 - `nvs_ids.cpp`: `IdSource` com `bootId` incrementado a cada boot, `seq` persistido e UUID v4 por `esp_random`.
 - `rtc_ds3231.cpp`: `Wire.begin(21,22)`; lê `RtcReading` no boot e grava a hora quando `rtcWriteDue()`.
@@ -288,7 +288,7 @@ Fontes: `R200 user protocol V2.3.3.pdf` (`github.com/dantaeyoung/R200-UHF-Reader
 |---|---|---|
 | `07` | Região US (RFID-07) | `02` |
 | `B6` | Potência (RFID-07) | dBm×100 big-endian (26 dBm = `0A 28`) |
-| `A9` | Restringir canais à faixa Anatel | conferido na bancada; se recusado, fica a região US inteira |
+| `A9` | Restringir canais à faixa Anatel (RFID-11), depois da região | quantidade (37 = `25`) + índices 0–10 e 26–51; `f = 902,25 + índice × 0,5 MHz`. Os índices 11–25 (907,75–914,75 MHz) ficam fora. Aceite conferido na bancada; se recusado, fica a região US inteira |
 | `27` | Leitura contínua (RFID-01) | `22` + contagem `FF FF` |
 | `28` | Parar | — |
 | `FF` | Erro | `15` sem tag (ignorado), `17` comando inválido (log) |
