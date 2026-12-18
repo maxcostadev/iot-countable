@@ -79,8 +79,6 @@ SemaphoreHandle_t measureMutex;
 Measurements published;
 std::atomic<uint32_t> publishedTagged(0);
 std::atomic<uint32_t> publishedUntagged(0);
-bool hasLastTrip = false;  // só da tripTask
-uint32_t lastTripMs = 0;
 uint32_t lastPublishMs = 0;
 
 uint16_t networkId;
@@ -146,8 +144,8 @@ void publishMeasurements(uint32_t nowMs) {
     lastPublishMs = nowMs;
     Measurements m;
     m.nowMs = nowMs;
-    m.hasTripDuration = hasLastTrip;
-    m.tripDurationMs = lastTripMs;
+    m.hasTripDuration = machine->hasLastTrip();
+    m.tripDurationMs = machine->lastTripMs();
     for (const BeamCut& cut : filter->lastCuts()) {
         m.cuts.push_back(MeasuredCut{cut.durationMs, cut.counted});
     }
@@ -177,8 +175,6 @@ void handleAction(const Action& action) {
             radio.transmit(action.frame);  // ACK (LORA-01, LORA-03)
             break;
         case ActionType::Complete:
-            hasLastTrip = true;
-            lastTripMs = action.record.endMs - action.record.startMs;
             // a falha já sai no log da TripQueue
             if (tripQueue->push(action.record)) {
                 logger->log("trip stored");

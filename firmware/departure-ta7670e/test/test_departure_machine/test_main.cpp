@@ -291,6 +291,19 @@ void test_cfg14_counts_completed_trips_by_type() {
     TEST_ASSERT_EQUAL_UINT32(1, rig.machine.tripsWithoutTag());
 }
 
+void test_cal01_last_trip_duration() {
+    Rig rig;
+    TEST_ASSERT_FALSE(rig.machine.hasLastTrip());
+    rig.machine.onBeam(T0);
+    rig.machine.onArrived(41, 0, T0 + 31400);
+    assertType(ActionType::Complete, rig.tick(T0 + 31400 + 2000));
+    TEST_ASSERT_TRUE(rig.machine.hasLastTrip());
+    TEST_ASSERT_EQUAL_UINT32(31400, rig.machine.lastTripMs());
+    rig.machine.onBeam(T0 + 100000);  // viagem que dá timeout
+    assertType(ActionType::TimedOut, rig.tick(T0 + 100000 + TIMEOUT));
+    TEST_ASSERT_EQUAL_UINT32(31400, rig.machine.lastTripMs());
+}
+
 void test_cfg15_trip_waits_for_the_configured_window() {
     EventLog log;
     TagWindow window(log, 5000);
@@ -328,6 +341,7 @@ int main(int argc, char** argv) {
     RUN(test_edge02_window_and_timeout_across_millis_rollover);
     RUN(test_rfid10_completed_trip_without_tag_is_logged);
     RUN(test_cfg14_counts_completed_trips_by_type);
+    RUN(test_cal01_last_trip_duration);
     RUN(test_cfg15_trip_waits_for_the_configured_window);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;

@@ -1,8 +1,8 @@
 # tirolesa-trips proofs
 
-**HEAD**: a41ed09
+**HEAD**: f00f63d
 **Tree**: clean
-**Result**: 71 pass, 12 fail; mutations 3 killed, 0 not
+**Result**: 94 pass, 15 fail; mutations 0 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@
 | C13 | `pio test -d firmware/departure-ta7670e -e native -f test_reliable_sender -a test_lora02_resends_every_1500ms_u` | count unknown | - | pass |
 | C14 | `pio test -d firmware/departure-ta7670e -e native -f test_lora_protocol -a test_lora05_rejects_bad_crc_and_wron` | count unknown | - | pass |
 | C15 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid04_body_has_passengers_and_reco` | count unknown | - | pass |
-| C16 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_zero_passenger` | count unknown | - | pass |
+| C16 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid05_no_tags_gives_one_passenger` | count unknown | - | pass |
 | C17 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid02_window_is_minus2000_to_plus` | count unknown | - | pass |
 | C18 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid03_repeated_epc_counted_once` | count unknown | - | pass |
 | C19 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_rfid06_arrived_before_windo` | count unknown | - | pass |
@@ -33,7 +33,7 @@
 | C25 | `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec -a test_rfid07_region_power_and_multipoll_` | count unknown | - | pass |
 | C26 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_queue -a test_sto03_queue_survives_restart` | count unknown | - | pass |
 | C27 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto04_converts_millis_after_time_sa` | count unknown | - | pass |
-| C28 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto05_unconvertible_field_is_zeroed` | count unknown | - | pass |
+| C28 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto05_unknown_time_is_1970_plus_dur` | count unknown | - | pass |
 | C29 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_sto06_record_stores_epochs_` | count unknown | - | pass |
 | C30 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_sto06_stored_epoch_used_in_later_bo` | count unknown | - | pass |
 | C31 | `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator -a test_sync01_enqueue_triggers_rou` | count unknown | - | pass |
@@ -83,17 +83,35 @@
 | C75 | `pio test -d firmware/departure-ta7670e -e native -f test_event_log -a test_cfg09_keeps_last_20_events` | count unknown | - | pass |
 | C76 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg09_status_page_shows_network_ip_eve` | count unknown | - | pass |
 | C77 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_rfid08_at_most_two_passengers` | count unknown | - | pass |
+| C78 | `pio test -d firmware/departure-ta7670e -e native -f test_trip_json -a test_rfid09_identified_tells_trips_with_` | count unknown | - | pass |
+| C79 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_rfid10_completed_trip_witho` | count unknown | - | pass |
+| C80 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_cfg14_counts_completed_trip` | count unknown | - | pass |
+| C81 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg14_page_shows_trip_totals_by_type` | count unknown | - | pass |
+| C82 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb01_absence_opens_after_5min_w` | count unknown | - | pass |
+| C83 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb02_accepted_heartbeat_closes_` | count unknown | - | pass |
+| C84 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb03_reason_is_the_last_attempt` | count unknown | - | pass |
+| C85 | `pio test -d firmware/departure-ta7670e -e native -f test_sync_orchestrator -a test_hb03_every_round_reports_it` | count unknown | - | pass |
+| C86 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb05_open_absence_reads_em_anda` | count unknown | - | pass |
+| C87 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_hb04_page_lists_absences_newest_first` | count unknown | - | pass |
+| C88 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb07_keeps_last_50_after_restar` | count unknown | - | pass |
+| C89 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb08_open_absence_is_closed_at_` | count unknown | - | pass |
+| C90 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb09_without_time_shows_sem_hor` | count unknown | - | pass |
+| C91 | `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log -a test_hb10_times_are_converted_when_c` | count unknown | - | pass |
+| C92 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_hb06_empty_list_message_only_on_depart` | count unknown | - | pass |
+| C93 | `walk - desligar o roteador por 10 min com a partida ligada; a página, aberta pela rede própria, mostra a ausên` | - | - | **no Walked line** |
+| C94 | `pio test -d firmware/departure-ta7670e -e native -f test_departure_machine -a test_cal01_last_trip_duration` | count unknown | - | **fail** |
+| C95 | `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter -a test_cal02_last_cuts_with_duration_and` | count unknown | - | pass |
+| C96 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cal03_last_five_distinct_tags` | count unknown | - | pass |
+| C97 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cal_page_shows_measurements` | count unknown | - | pass |
+| C98 | `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog -a test_cal04_responding_within_5s_of` | count unknown | - | pass |
+| C99 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cal06_missing_measurements_and_arrival` | count unknown | - | pass |
+| C100 | `pio test -d firmware/departure-ta7670e -e native -f test_tag_window -a test_cfg15_window_size_is_configurable` | count unknown | - | pass |
+| C101 | `pio test -d firmware/departure-ta7670e -e native -f test_device_config -a test_cfg15_tag_window_range_only_on_` | count unknown | - | pass |
+| C102 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg15_tag_window_field_only_on_departu` | count unknown | - | pass |
+| C103 | `walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, lei` | - | - | **no Walked line** |
 | Build | `pio run -d firmware/departure-ta7670e -e t-a7670e` | - | - | pass |
 | Build | `pio run -d firmware/arrival-devkit -e esp32dev` | - | - | pass |
 | Build | `pio test -d firmware/departure-ta7670e -e native` | - | - | pass |
 | Build | `pio test -d firmware/arrival-devkit -e native` | - | - | pass |
 | Build | `bash scripts/check-shared-copies.sh` | - | - | pass |
 | Build | `bash scripts/check-arrival-no-api.sh` | - | - | pass |
-
-## Mutations
-
-| Mutation | Location | Killed |
-| --- | --- | --- |
-| beam rearms on any closure, ignoring the debounce | `firmware/departure-ta7670e/lib/core/beam_filter.cpp:10` | yes |
-| queue not sorted by seq after restart | `firmware/departure-ta7670e/lib/core/trip_queue.cpp:46` | yes |
-| ACK of any seq stops the resend | `firmware/departure-ta7670e/lib/core/reliable_sender.cpp:12` | yes |
