@@ -1051,8 +1051,8 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] A linha `**Build**` passa por completo
-- [ ] O mutex só cobre a cópia da struct
+- [x] A linha `**Build**` passa por completo
+- [x] O mutex só cobre a cópia da struct
 
 **Tests**: none
 **Gate**: build

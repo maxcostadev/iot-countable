@@ -5,6 +5,7 @@
 #include <esp_system.h>
 
 #include "arrival_machine.h"
+#include "measurements.h"
 #include "beam_input.h"
 #include "config.h"
 #include "lora_radio.h"
@@ -23,6 +24,36 @@ BeamFilter* filter;
 ArrivalMachine* machine;
 uint16_t networkId;
 bool awaitingAck = false;
+
+// Medições para a página: o loop publica, a portalTask copia. O mutex só cobre a cópia da
+// struct (SYNC-10, CFG-10).
+const uint32_t MEASURE_PERIOD_MS = 200;  // no máximo 5 por segundo
+SemaphoreHandle_t measureMutex;
+Measurements published;
+uint32_t lastPublishMs = 0;
+
+void publishMeasurements(uint32_t nowMs) {
+    if (nowMs - lastPublishMs < MEASURE_PERIOD_MS) return;
+    lastPublishMs = nowMs;
+    Measurements m;
+    for (const BeamCut& cut : filter->lastCuts()) {
+        m.cuts.push_back(MeasuredCut{cut.durationMs, cut.counted});
+    }
+    m.hasSignal = radio.hasSignal();
+    m.signalDbm = radio.lastRssiDbm();
+    m.signalMs = radio.lastSignalMs();
+    xSemaphoreTake(measureMutex, portMAX_DELAY);
+    published = m;
+    xSemaphoreGive(measureMutex);
+}
+
+// Roda na portalTask.
+void fillStatus(PortalStatus* status) {
+    xSemaphoreTake(measureMutex, portMAX_DELAY);
+    status->measurements = published;
+    xSemaphoreGive(measureMutex);
+    status->measurements.nowMs = millis();
+}
 
 DeviceConfig defaultConfig() {
     DeviceConfig d = DeviceConfig();
@@ -85,6 +116,7 @@ void handleFrame(const Frame& frame) {
 void setup() {
     Serial.begin(115200);
     logger = new SharedLog();
+    measureMutex = xSemaphoreCreateMutex();
     char line[48];
     snprintf(line, sizeof(line), "boot: reason=%s", resetReason());
     logger->log(line);
@@ -103,7 +135,7 @@ void setup() {
                  PIN_LORA_DIO0},
                 *logger);
     portalServerStart(
-        {config, defaults, false, PIN_BOOT_BUTTON, &store, logger, nullptr});
+        {config, defaults, false, PIN_BOOT_BUTTON, &store, logger, fillStatus});
 }
 
 void loop() {
@@ -114,6 +146,7 @@ void loop() {
     if (radio.poll(networkId, &frame)) handleFrame(frame);
 
     machine->tick(millis());
+    publishMeasurements(millis());
 
     if (sender.poll(millis(), &frame)) {
         logger->log("lora tx ARRIVED");
