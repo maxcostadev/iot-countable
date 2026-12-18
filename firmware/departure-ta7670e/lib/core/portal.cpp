@@ -108,7 +108,19 @@ std::string Portal::statusPage(const PortalStatus& status) {
                        "</p><p>IP: " + escapeHtml(status.ip) + "</p>";
     if (departure_) {
         html += "<p>Hora: " + (status.time.empty() ? "sem hora" : escapeHtml(status.time)) +
-                "</p><p>Fila: " + number(status.queueSize) + "</p>";
+                "</p><p>Fila: " + number(status.queueSize) + "</p><p>Viagens com tag: " +
+                number(status.tripsWithTag) + "</p><p>Viagens sem tag: " +
+                number(status.tripsWithoutTag) + "</p><h2>Ausências</h2>";
+        if (status.absences.empty()) html += "<p>Nenhuma ausência registrada</p>";
+        else {
+            html += "<ul>";
+            for (const PortalAbsence& a : status.absences) {
+                html += "<li>Início: " + escapeHtml(a.start) + " - Fim: " + escapeHtml(a.end) +
+                        " - Duração: " + escapeHtml(a.duration) + " - Motivo: " +
+                        escapeHtml(a.reason) + "</li>";
+            }
+            html += "</ul>";
+        }
     }
 
     html += "<h2>Rede Wi-Fi</h2>" +

@@ -17,6 +17,11 @@ struct PortalRequest {
     Form form;
 };
 
+// Uma ausência de heartbeat já em texto (HB-04); a partida a monta do HeartbeatLog.
+struct PortalAbsence {
+    std::string start, end, duration, reason;
+};
+
 struct PortalStatus {
     std::string network;  // SSID conectado; vazio sem conexão
     std::string ip;
@@ -24,6 +29,9 @@ struct PortalStatus {
     DeviceConfig config;              // em uso, carregada no boot
     std::string time;                 // só na partida; vazio sem hora
     size_t queueSize = 0;             // só na partida
+    size_t tripsWithTag = 0;          // só na partida: concluídas desde o boot (CFG-14)
+    size_t tripsWithoutTag = 0;       // só na partida
+    std::vector<PortalAbsence> absences;  // só na partida; da mais recente para a mais antiga
 };
 
 enum class PortalEffect { None, ConnectWifi, Reboot };
