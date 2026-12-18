@@ -2,8 +2,6 @@
 
 #include <time.h>
 
-const char* const TripClock::ZERO_ISO = "0000-00-00T00:00:00-03:00";
-
 void TripClock::anchor(int64_t epochUtc, uint32_t atMillis) {
     hasTime_ = true;
     anchorEpoch_ = epochUtc;

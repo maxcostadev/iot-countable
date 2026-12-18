@@ -798,10 +798,10 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C15, C16, C28 e C78
-- [ ] Nenhuma ocorrência de `0000-00-00` em `firmware/`
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json`
-- [ ] Test count: ≥ 8 testes passam na suíte
+- [x] Testes nomeados nas Checks C15, C16, C28 e C78
+- [x] Nenhuma ocorrência de `0000-00-00` em `firmware/`
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_trip_json`
+- [x] Test count: ≥ 8 testes passam na suíte
 
 **Tests**: unit
 **Gate**: quick

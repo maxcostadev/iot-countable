@@ -139,7 +139,7 @@ void test_sto05_waits_for_time_after_heartbeat_before_sending_trips() {
     TEST_ASSERT_EQUAL_INT(1, g_waits);
     TEST_ASSERT_EQUAL_UINT(1, g_requestsAtWait);  // só o heartbeat tinha saído
     TEST_ASSERT_EQUAL_UINT(2, rig.http.requests.size());
-    TEST_ASSERT_TRUE(rig.http.requests[1].body.find("0000-00-00") == std::string::npos);
+    TEST_ASSERT_TRUE(rig.http.requests[1].body.find("1970-01-01") == std::string::npos);
 }
 
 void test_edge01_rounds_start_on_connect_or_after_30s_without_it() {

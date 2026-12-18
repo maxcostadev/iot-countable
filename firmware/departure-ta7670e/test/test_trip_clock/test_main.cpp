@@ -30,7 +30,6 @@ void test_sto02_formats_iso8601_minus_0300() {
     TEST_ASSERT_EQUAL_STRING("2026-11-05T14:00:00-03:00", iso(EPOCH).c_str());
     // 2026-11-06T01:30:00Z ainda é dia 05 no horário local
     TEST_ASSERT_EQUAL_STRING("2026-11-05T22:30:00-03:00", iso(1793928600).c_str());
-    TEST_ASSERT_EQUAL_STRING("0000-00-00T00:00:00-03:00", TripClock::ZERO_ISO);
 }
 
 void test_clk02_rtc_with_osf0_gives_valid_time() {
