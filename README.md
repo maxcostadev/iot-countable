@@ -106,6 +106,7 @@ cp firmware/arrival-devkit/include/config.example.h firmware/arrival-devkit/incl
 | `API_DEVICE_KEY` | partida | token enviado no header `X-Device-Key`; com o placeholder, nada é enviado |
 | `API_ROOT_CA` | partida | certificado da CA raiz da API, em PEM |
 | `RFID_TX_POWER_DBM` | partida | potência do leitor, 15 a 26 |
+| `RFID_WINDOW_MS` | partida | janela das tags antes e depois do corte, 500 a 5000 (2000) |
 | `MAX_QUEUED_TRIPS` | partida | limite da fila (10000) |
 
 **Troque `AP_PASSWORD` e `PORTAL_PASSWORD` antes de instalar.** O valor de exemplo (`troque-esta-senha`) é público: a rede própria fica sempre ligada e quem souber a senha abre a página.
@@ -143,7 +144,7 @@ As duas placas têm uma página de configuração, como um roteador.
 
 Depois de conectada, a página também abre pelo IP da placa na rede do local. A rede própria continua ligada. Se a rede do local não conectar em 30 s, há nova tentativa a cada 5 min.
 
-A página mostra a rede, o IP e os últimos 20 eventos; na partida, também a hora e o tamanho da fila. Ela permite mudar `DEVICE_ID`, `NETWORK_ID`, os três tempos, a potência do leitor (partida), o login e a senha da rede própria. Esses valores **só valem depois de reiniciar** (há um botão na página). `API_BASE_URL` e `API_DEVICE_KEY` só mudam regravando o firmware.
+A página mostra a rede, o IP, as medições (abaixo) e os últimos 20 eventos; na partida, também a hora, o tamanho da fila, os totais `Viagens com tag` e `Viagens sem tag` desde que a placa ligou e a lista de ausências. Ela permite mudar `DEVICE_ID`, `NETWORK_ID`, os três tempos, a potência e a janela das tags (`rfid_window_ms`, partida), o login e a senha da rede própria. Esses valores **só valem depois de reiniciar** (há um botão na página). `API_BASE_URL` e `API_DEVICE_KEY` só mudam regravando o firmware.
 
 O que é salvo na página tem prioridade sobre o `config.h`. Para voltar aos padrões do `config.h`, segure o botão **BOOT por 10 s** com a placa ligada. A fila de viagens não é apagada.
 
@@ -151,16 +152,42 @@ A página usa HTTP sem certificado. Quem protege a senha é a criptografia da re
 
 ## Operação diária
 
-Ligue o interruptor das duas placas na abertura e desligue no fim do dia. Viagens que ficaram na fila são enviadas quando houver rede, com a hora real. Uma viagem sem hora conhecida (sem DS3231 válido e sem internet desde que a placa ligou) sai com `0000-00-00T00:00:00-03:00` no campo que não pôde ser calculado.
+Ligue o interruptor das duas placas na abertura e desligue no fim do dia. Viagens que ficaram na fila são enviadas quando houver rede, com a hora real. Uma viagem cuja hora não pode ser convertida (sem DS3231 válido e sem internet desde que a placa ligou, ou gravada num boot anterior sem hora) sai com `start` em `1970-01-01T00:00:00-03:00` e `end` igual a esse valor mais a duração da viagem (90 s = `1970-01-01T00:01:30-03:00`).
+
+Há dois tipos de viagem. Com capacete lido, a viagem leva as tags e `"identified":true`. Sem nenhuma tag na janela, ou com o leitor mudo, ela é gravada e enviada com `"passengers":1` e `"identified":false`, e o log registra `trip without tag`. Os dois totais aparecem na página da partida.
 
 A API recebe `POST /tirolesa/devices/heartbeat` a cada 5 min e `POST /tirolesa/trips`:
 
 ```json
 {"id":"<uuid>","start":"2026-11-05T14:00:00-03:00","end":"2026-11-05T14:00:31-03:00",
- "passengers":2}
+ "passengers":2,"identified":true}
 ```
 
-A API recusa com 422 uma viagem com `passengers` 0 (nenhum capacete lido) ou com hora zerada. Essa viagem sai da fila, fica em `deadletter` na placa e não é reenviada.
+Uma resposta 400 ou 422 da API tira a viagem da fila: ela fica em `deadletter` na placa e não é reenviada.
+
+### Ausências de heartbeat
+
+Se passam 5 min sem heartbeat aceito pela API, a partida registra uma ausência: início, fim (`em andamento` enquanto dura), duração e motivo (`sem Wi-Fi`, `sem resposta da API`, `API respondeu <status>` ou `API não configurada`). A página da partida lista as ausências da mais recente para a mais antiga, ou `Nenhuma ausência registrada`. As 50 mais recentes ficam gravadas e sobrevivem ao interruptor. Sem hora válida o início aparece como `sem hora`.
+
+## Calibração no local
+
+A seção **Medições** da página mostra os valores do momento em que ela foi aberta (recarregue para atualizar). Nada é gravado: os valores valem desde que a placa ligou, e `sem medição` aparece enquanto um deles não existe.
+
+| Medição | Placas | Ajusta |
+|---|---|---|
+| Última viagem, em segundos (ex.: `31,4 s`) | partida | `Timeout da viagem` |
+| Últimos 5 cortes do feixe, em ms, com `contou` ou `não contou` | as duas | `Debounce do feixe` e `Janela de agrupamento` |
+| Últimas 5 tags lidas, com o EPC e há quantos segundos | partida | `Janela das tags` e a potência do leitor |
+| `Leitor: respondendo` ou `sem resposta` | partida | fiação e alimentação do R200 |
+| Sinal LoRa em dBm e há quantos segundos | as duas | antena e distância |
+
+Ordem sugerida na instalação:
+
+1. **Tempo máximo.** Nas duas placas, comece com `Timeout da viagem` em 600000 ms (portal, depois reiniciar). Uma viagem acima do tempo máximo não é medida; com 600000 ms nenhuma é cortada.
+2. Faça algumas descidas e leia a duração da última viagem na partida. Depois reduza o tempo máximo para um pouco acima da maior duração, nas duas placas.
+3. Corte o feixe a mão e veja os cortes: os que não contaram e foram reais pedem `Debounce do feixe` menor; os falsos pedem maior.
+4. Passe um capacete pela partida e confira as tags lidas e o `Leitor`. Se faltam tags, aumente a `Janela das tags`; se entram tags de outras pessoas, reduza.
+5. Confira o sinal LoRa de cada lado com as placas nos pontos finais.
 
 A fila para de aceitar viagens ao chegar em `MAX_QUEUED_TRIPS` ou com menos de 64 KB livres. A área de dados tem cerca de 1,4 MB, então o espaço acaba antes de 10000 viagens: a estimativa, ainda não medida, é de algumas centenas quando todas levam várias tags.
 
@@ -190,6 +217,9 @@ O log aparece no monitor serial (115200) e os últimos 20 eventos aparecem na p�
 | `departure ignored: trip open` | Novo corte na partida antes de a viagem anterior terminar |
 | `rfid: reader silent` | Confira os 5 V do R200 e os fios nos GPIOs 13 e 14 |
 | `rfid: invalid command` | O leitor recusou um comando: anote o modelo do leitor |
+| `trip without tag` | Viagem concluída sem tag: veja as tags lidas e o `Leitor` na página, a `Janela das tags` e a potência |
+| `heartbeat log: unreadable file ignored` | O arquivo de ausências estava ilegível e foi ignorado; o registro recomeça vazio |
+| `heartbeat log: write failed` | A ausência não foi gravada no sistema de arquivos; ela continua na página até reiniciar |
 | `rfid: tag overflow` | Mais de 2 tags na janela (o registro guarda as 2 primeiras); reduza `RFID_TX_POWER_DBM` |
 | `rtc: not found` | DS3231 sem resposta: confira SDA 21, SCL 22 e a alimentação |
 | `rtc: time invalid` | O relógio perdeu a hora (troque a CR2032); o NTP acerta quando houver internet |
