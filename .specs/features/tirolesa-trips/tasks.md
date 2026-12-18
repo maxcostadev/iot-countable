@@ -1070,9 +1070,9 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] A linha `**Build**` passa por completo
-- [ ] A `tripTask` não usa o mutex do `HeartbeatLog`
-- [ ] O `include/config.h` local ganha `RFID_WINDOW_MS` sem mudar os outros valores
+- [x] A linha `**Build**` passa por completo
+- [x] A `tripTask` não usa o mutex do `HeartbeatLog`
+- [x] O `include/config.h` local ganha `RFID_WINDOW_MS` sem mudar os outros valores
 
 **Tests**: none
 **Gate**: build

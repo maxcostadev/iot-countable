@@ -3,6 +3,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include <WiFi.h>
 
 #include "event_log.h"
 #include "sync_orchestrator.h"
@@ -20,6 +21,8 @@ public:
 
     bool post(const char* path, const HttpHeaders& headers, const char* body,
               int* status) override;
+    // Estado real do Wi-Fi: separa `sem Wi-Fi` de `sem resposta da API` (HB-03).
+    bool online() override { return WiFi.status() == WL_CONNECTED; }
 
 private:
     const char* baseUrl_;
