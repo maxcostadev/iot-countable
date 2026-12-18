@@ -840,11 +840,11 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Testes nomeados nas Checks C82, C83, C84, C86, C90 e C91
-- [ ] Uma falha resolvida em menos de 300000 ms não gera ausência
-- [ ] A abertura continua certa quando o `millis()` dá a volta
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log`
-- [ ] Test count: ≥ 8 testes passam
+- [x] Testes nomeados nas Checks C82, C83, C84, C86, C90 e C91
+- [x] Uma falha resolvida em menos de 300000 ms não gera ausência
+- [x] A abertura continua certa quando o `millis()` dá a volta
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_heartbeat_log`
+- [x] Test count: ≥ 8 testes passam
 
 **Tests**: unit
 **Gate**: quick
