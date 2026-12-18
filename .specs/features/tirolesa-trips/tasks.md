@@ -904,11 +904,11 @@ T43 → T44 → T45 → T46 → T47 → T48
 
 **Done when**:
 
-- [ ] Teste nomeado na Check C95
-- [ ] Os testes BEAM atuais passam sem mudança de asserção
-- [ ] `bash scripts/check-shared-copies.sh` passa
-- [ ] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter; pio test -d firmware/arrival-devkit -e native -f test_beam_filter`
-- [ ] Test count: ≥ 10 testes passam em cada placa
+- [x] Teste nomeado na Check C95
+- [x] Os testes BEAM atuais passam sem mudança de asserção
+- [x] `bash scripts/check-shared-copies.sh` passa
+- [x] Gate: `pio test -d firmware/departure-ta7670e -e native -f test_beam_filter; pio test -d firmware/arrival-devkit -e native -f test_beam_filter`
+- [x] Test count: ≥ 10 testes passam em cada placa
 
 **Tests**: unit
 **Gate**: full

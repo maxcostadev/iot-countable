@@ -122,6 +122,47 @@ void test_filter_across_millis_rollover() {
     TEST_ASSERT_EQUAL_INT(0, pulse(0xFFFFFFE0u, 49).count);
 }
 
+void test_cal02_last_cuts_with_duration_and_result() {
+    BeamFilter filter(DEBOUNCE);
+    TEST_ASSERT_EQUAL_UINT(0, filter.lastCuts().size());
+    Cuts cuts = {0, 0};
+    // aberturas de 30 e 120 ms, cada uma seguida de 200 ms fechado
+    filter.onEdge(true, 1000);
+    pollRange(filter, 1000, 1030, cuts);
+    filter.onEdge(false, 1030);
+    pollRange(filter, 1030, 1230, cuts);
+    filter.onEdge(true, 1230);
+    pollRange(filter, 1230, 1350, cuts);
+    filter.onEdge(false, 1350);
+    pollRange(filter, 1350, 1550, cuts);
+    const std::vector<BeamCut> two = filter.lastCuts();
+    TEST_ASSERT_EQUAL_UINT(2, two.size());
+    TEST_ASSERT_EQUAL_UINT32(120, two[0].durationMs);
+    TEST_ASSERT_TRUE(two[0].counted);
+    TEST_ASSERT_EQUAL_UINT32(30, two[1].durationMs);
+    TEST_ASSERT_FALSE(two[1].counted);
+    TEST_ASSERT_EQUAL_INT(1, cuts.count);
+}
+
+void test_cal02_keeps_only_the_five_most_recent_cuts() {
+    BeamFilter filter(DEBOUNCE);
+    Cuts cuts = {0, 0};
+    uint32_t t = 1000;
+    for (uint32_t width = 101; width <= 107; ++width) {  // 7 aberturas, todas contam
+        filter.onEdge(true, t);
+        pollRange(filter, t, t + width, cuts);
+        filter.onEdge(false, t + width);
+        pollRange(filter, t + width, t + width + 200, cuts);
+        t += width + 200;
+    }
+    const std::vector<BeamCut> last = filter.lastCuts();
+    TEST_ASSERT_EQUAL_UINT(5, last.size());
+    for (uint32_t i = 0; i < 5; ++i) {
+        TEST_ASSERT_EQUAL_UINT32(107 - i, last[i].durationMs);
+        TEST_ASSERT_TRUE(last[i].counted);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -133,6 +174,8 @@ int main(int argc, char** argv) {
     RUN(test_repeated_level_does_not_restart_the_opening);
     RUN(test_edge_newer_than_poll_time_is_not_a_cut);
     RUN(test_filter_across_millis_rollover);
+    RUN(test_cal02_last_cuts_with_duration_and_result);
+    RUN(test_cal02_keeps_only_the_five_most_recent_cuts);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
