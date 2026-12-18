@@ -1,7 +1,8 @@
 # Tirolesa Trip Tracker (partida Wi-Fi + RFID, chegada LoRa) Specification
 
-**Status**: revisão 8 (2026-12-18), aprovada. Acrescenta as medições para calibrar (CAL-01..06) e a janela das tags ajustável pelo portal (`RFID_WINDOW_MS`, CFG-15). O resto é a revisão 7: viagens com e sem tag, hora de 1970 e ausências de heartbeat.
-**Approved**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs"
+**Status**: revisão 9 (2026-12-18), aprovada. Limita o R200 aos canais fora de 907,5–915 MHz (RFID-11, RFID-12). O resto é a revisão 8: medições para calibrar, janela das tags ajustável, viagens com e sem tag, hora de 1970 e ausências de heartbeat.
+**Approved**: 2026-12-18 - user: "sim prossiga corrigindo conforme sua sugestão para o bom funcionamento"
+**Previous approval**: 2026-12-18 - user: "implemente tudo que ainda falta nas specs" (revisão 8, substituída pela revisão 9)
 **Previous approval**: 2026-12-18 - user: "aprovada" (revisão 7, substituída pela revisão 8)
 **Previous approval**: 2026-12-17 - user: "pode implementar o que ta na spec" (revisão 6, substituída pela revisão 7)
 **Previous approval**: 2026-12-17 - user: "aprovado" (revisão 5, substituída pela revisão 6)
@@ -51,7 +52,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | Pinagem comum às duas placas | LoRa SCK/MISO/MOSI 18/19/23, NSS 32, RST 15, DIO0 39; sensor IR no 34 com pull-up externo de 10 kΩ | usuário, 2026-12-17: "ok tudo certo". Os pinos do modem (4, 5, 25, 26, 27, 33) ficam livres; 18/19/23/32/15/34/39/13/14 são os que a LilyGO usa na SimShield; o sensor fica fora do 39 por causa da errata de GPIO 36/39 | y |
 | Pinos só da partida | R200 em RX2 = GPIO 13 e TX2 = GPIO 14; DS3231 em SDA 21 / SCL 22; GPIO 12 fixo em LOW | usuário, 2026-12-17 (substitui `r200_pins=25/33` e `reuse_modem_pins=true`) | y |
 | Leitor RFID | YANPODO R200 UHF (EPC Gen2), variante com antena cerâmica de 4 dBi por SMA, ligado por UART TTL direto na ESP32, só na partida | usuário: "coloque na spec esse modelo de leitor de RFID" (print do anúncio); where=departure | y |
-| Região e potência do R200 | região US 902–928 MHz (a mais próxima da faixa Anatel 902–907,5 / 915–928); potência inicial 26 dBm em `RFID_TX_POWER_DBM`, ajustável na instalação | o módulo cobre 860–960 MHz e precisa ser travado na faixa brasileira; se o R200 permitir excluir 907,5–915 MHz, o Design faz isso | n |
+| Região e potência do R200 | região US (902–928 MHz) com a lista de canais limitada à faixa Anatel 902–907,5 / 915–928 MHz pelo comando `A9`; potência inicial 26 dBm em `RFID_TX_POWER_DBM`, ajustável na instalação. Se o módulo recusar a lista, o log mostra `rfid: invalid command` e a leitura segue na região inteira | usuário, 2026-12-18: "sim prossiga corrigindo conforme sua sugestão para o bom funcionamento", em resposta à proposta de mandar o `A9` com 37 canais. O texto atual do Ato Anatel 14448/2017 não foi conferido (site fora do ar) | y |
 | Máximo de passageiros | 2 por lançamento; com mais EPCs na janela, ficam os 2 lidos primeiro e o log registra `rfid: tag overflow` | usuário, 2026-12-17: "o limite é de 2 capacetes pois querermos registrar no maximo 2 passageiros por vez na tirolesa". A escolha de quais 2 é o padrão do design | y |
 | Janela das tags | de `RFID_WINDOW_MS` antes até `RFID_WINDOW_MS` depois do primeiro corte do feixe; padrão 2000 ms, ajustável no portal da partida de 500 a 5000 ms | usuário: window=pm2; ajuste pelo portal aceito em 2026-12-18 ("pode incluir") | y |
 | Medições | valem desde que a placa ligou e não são gravadas; a página mostra o valor do momento em que foi aberta e é atualizada recarregando | servem para calibrar na instalação, não são histórico | n |
@@ -165,6 +166,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 8. IF mais de 2 EPCs distintos são lidos na janela THEN o firmware de partida SHALL gravar a viagem com `"passengers": 2` e 2 EPCs no registro local, e registrar `rfid: tag overflow` (RFID-08)
 9. WHEN uma viagem é enviada THEN o firmware de partida SHALL incluir `"identified": true` se ela tem pelo menos 1 EPC e `"identified": false` se não tem nenhum (RFID-09)
 10. WHEN uma viagem sem EPC é concluída THEN o firmware de partida SHALL registrar `trip without tag` (RFID-10)
+11. WHEN o firmware de partida configura o R200 THEN ele SHALL limitar os canais de salto a 902,25–907,25 MHz (canais 0–10) e 915,25–927,75 MHz (canais 26–51), depois da região e antes do inventário contínuo (RFID-11)
+12. WHEN o R200 aceita a lista de canais THEN o firmware de partida SHALL registrar `rfid: channels set` (RFID-12)
 
 **Independent Test**: no `native`, o agregador de tags recebe leituras simuladas com tempos controlados (antes, dentro e depois da janela, repetidas) e um parser recebe quadros de referência do leitor.
 
@@ -405,6 +408,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | RFID-08 | P1: Identificar os capacetes | Design | Implementing |
 | RFID-09 | P1: Identificar os capacetes | Tasks | In Tasks |
 | RFID-10 | P1: Identificar os capacetes | Tasks | In Tasks |
+| RFID-11 | P1: Identificar os capacetes | Tasks | In Tasks |
+| RFID-12 | P1: Identificar os capacetes | Tasks | In Tasks |
 | ARR-01 | P1: Detectar a chegada | Design | Implementing |
 | ARR-02 | P1: Detectar a chegada | Design | Implementing |
 | ARR-03 | P1: Detectar a chegada | Design | Implementing |
@@ -480,7 +485,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 | EDGE-03 | Edge Cases | Design | Implementing |
 | EDGE-04 | Edge Cases | Design | Implementing |
 
-**Coverage:** 93 total, 93 mapped to tasks (revisões 7 e 8 em T34–T48: RFID-02, RFID-05, RFID-06, RFID-09, RFID-10, STO-05, CFG-14, CFG-15, HB-01..10, CAL-01..06)
+**Coverage:** 95 total, 95 mapped to tasks (revisões 7 e 8 em T34–T48: RFID-02, RFID-05, RFID-06, RFID-09, RFID-10, STO-05, CFG-14, CFG-15, HB-01..10, CAL-01..06; revisão 9 em T49–T50: RFID-11, RFID-12)
 
 ---
 
@@ -560,6 +565,7 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 - Fotos do pedido (LilyGO T-A7670E, Ra-01 SX1278 433 MHz, ESP32 DevKit) - non-binding - referência de hardware, não são telas.
 - Anúncio AliExpress "Módulo Leitor RFID UHF R200 com Antena", YANPODO, variante "board-4dbi antenna" - non-binding - referência de hardware, não é tela.
 - Aditivo do usuário de 2026-12-18 (viagens com e sem tag, hora não registrada, ausência de heartbeat, timeout pelo portal, medições e janela das tags; palavras em `context.md`) - RFID-02, RFID-05, RFID-06, RFID-09, RFID-10, STO-05, CFG-14, CFG-15, HB-01..10, CAL-01..06.
+- Aditivo do usuário de 2026-12-18 (canais do R200 na faixa brasileira) e `R200 user protocol V2.3.3.pdf`, seções 14 e 17 (`CH_Index = (f − 902,25 MHz) / 0,5 MHz`; comando `A9`) - RFID-11, RFID-12.
 - Aditivos de 2026-11-05 (tags RFID), 2026-11-06 (T-A7670E só Wi-Fi, heartbeat de 5 min, token `X-Device-Key`).
 
 ---
