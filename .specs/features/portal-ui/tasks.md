@@ -325,8 +325,8 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Segue `captures/phone-entrar.png` e `captures/desktop-entrar.png`
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Segue `captures/phone-entrar.png` e `captures/desktop-entrar.png`
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick

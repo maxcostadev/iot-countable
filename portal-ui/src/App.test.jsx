@@ -70,11 +70,41 @@ describe('App', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('leaves the tabs on a 401', async () => {
+  it('ui08 a 401 shows the login', async () => {
     render(<App />)
     await wait(0)
     board = denied
     await wait(2000)
     expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('partida-01')
+  })
+
+  it('ui05 Sair shows the login', async () => {
+    const requests = []
+    board = (path, { method }) => {
+      requests.push(`${method} ${path}`)
+      return up()
+    }
+    render(<App />)
+    await wait(0)
+    fireEvent.click(tab('Sair'))
+    await wait(0)
+    expect(requests).toContain('POST /api/logout')
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('partida-01')
+    const after = requests.length
+    await wait(10000)
+    expect(requests).toHaveLength(after) // o login não busca dados
+  })
+
+  it('ui05 Sair without an answer keeps the portal open', async () => {
+    board = path => (path === '/api/logout' ? lost() : up())
+    render(<App />)
+    await wait(0)
+    fireEvent.click(tab('Sair'))
+    await wait(0)
+    expect(screen.getByRole('navigation')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
   })
 })
