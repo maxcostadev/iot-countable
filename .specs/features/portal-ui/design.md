@@ -93,6 +93,10 @@ Cookie: `session=<token>; Path=/; HttpOnly; SameSite=Strict`. O `SameSite=Strict
 
 ---
 
+> **2026-12-19, bancada:** na T19 o aviso de placa sem resposta apareceu e o login caía. O adaptador passou do `WebServer` para o `esp_http_server`, como previsto em Risks. O `Portal` e o Wi-Fi ficam sob um mutex, porque o servidor tem a própria task.
+
+---
+
 ## Data Models
 
 ```typescript

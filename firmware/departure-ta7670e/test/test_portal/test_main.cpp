@@ -690,6 +690,17 @@ void test_ui27_route_counts_reader_settings() {
               "\"restartNeeded\":true");
 }
 
+void test_form_body_is_decoded() {
+    Form form = parseForm("ssid=Rede+do+Caf%C3%A9&password=a%26b%3Dc%2B%25&vazio=&solto&x=%zz%4");
+    TEST_ASSERT_EQUAL_UINT32(5, form.size());
+    TEST_ASSERT_EQUAL_STRING("Rede do Caf\xC3\xA9", form["ssid"].c_str());
+    TEST_ASSERT_EQUAL_STRING("a&b=c+%", form["password"].c_str());
+    TEST_ASSERT_EQUAL_STRING("", form["vazio"].c_str());
+    TEST_ASSERT_EQUAL_STRING("", form["solto"].c_str());
+    TEST_ASSERT_EQUAL_STRING("%zz%4", form["x"].c_str());
+    TEST_ASSERT_EQUAL_UINT32(0, parseForm("").size());
+}
+
 void test_api_saves_and_reports_the_restart() {
     MemConfigStore store;
     Portal portal(store, defaults(), true, fakeRandom);
@@ -825,6 +836,7 @@ int main(int argc, char** argv) {
     RUN(test_ui25_store_failure_is_500);
     RUN(test_api_saves_and_reports_the_restart);
     RUN(test_ui29_reboot_route_restarts);
+    RUN(test_form_body_is_decoded);
     RUN(test_ui27_route_counts_reader_settings);
     RUN(test_ui21_access_is_known_before_the_status_is_built);
     RUN(test_unknown_api_routes_are_404);
