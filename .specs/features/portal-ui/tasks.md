@@ -263,8 +263,8 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] `31,4 s`, `há 3 s`, `sem medição`, `sem hora` e `em andamento` saem iguais aos de hoje
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] `31,4 s`, `há 3 s`, `sem medição`, `sem hora` e `em andamento` saem iguais aos de hoje
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
