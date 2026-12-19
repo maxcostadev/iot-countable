@@ -100,6 +100,7 @@ interface Status {
   device: string; departure: boolean
   network: string; ip: string; apName: string      // network vazio = sem conexão
   restartNeeded: boolean
+  debounceMs: number                               // menor corte que conta, em uso
   cuts: { ms: number; counted: boolean }[]         // mais recente primeiro
   signal: { dbm: number; ageS: number } | null
   events: string[]                                 // mais recente primeiro

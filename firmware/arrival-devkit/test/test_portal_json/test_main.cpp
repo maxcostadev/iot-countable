@@ -90,6 +90,13 @@ void test_ui09_departure_status_has_every_field() {
     assertNumber(6, doc["signal"]["ageS"]);
 }
 
+void test_ui19_status_has_the_debounce_in_use() {
+    PortalStatus s = fullStatus();
+    s.config.beamDebounceMs = 80;
+    assertNumber(80, parse(statusJson(s, true))["debounceMs"]);
+    assertNumber(80, parse(statusJson(s, false))["debounceMs"]);
+}
+
 void test_ui20_measurements_newest_first_with_ages() {
     const JsonDocument doc = parse(statusJson(fullStatus(), true));
     TEST_ASSERT_EQUAL_UINT32(3, doc["events"].size());
@@ -230,6 +237,7 @@ int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
     RUN(test_ui09_departure_status_has_every_field);
+    RUN(test_ui19_status_has_the_debounce_in_use);
     RUN(test_ui20_measurements_newest_first_with_ages);
     RUN(test_ui20_missing_measurements_are_null_or_empty);
     RUN(test_ui36_absences_newest_first_with_open_flag);
