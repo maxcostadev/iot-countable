@@ -243,9 +243,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Busca a cada 2000 ms com a página visível e para em segundo plano
-- [ ] O aviso liga na terceira falha seguida e desliga na primeira resposta
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Busca a cada 2000 ms com a página visível e para em segundo plano
+- [x] O aviso liga na terceira falha seguida e desliga na primeira resposta
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
@@ -708,7 +708,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** B1 (T1–T7), HEAD 690522f
+**Dispatched:** B1 (T1–T7), HEAD 690522f, returned; B2 (T8–T14), HEAD 114e6d3
 
 ---
 
