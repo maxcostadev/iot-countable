@@ -646,6 +646,18 @@ void test_ui29_reboot_route_restarts() {
     TEST_ASSERT_TRUE(res.effect == PortalEffect::Reboot);
 }
 
+void test_ui21_access_is_known_before_the_status_is_built() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    TEST_ASSERT_FALSE(portal.hasAccess(apiRequest("GET", "/api/status", "")));
+    const std::string cookie = login(portal);
+    TEST_ASSERT_FALSE(portal.hasAccess(apiRequest("GET", "/api/status", "session=outro")));
+    // perguntar conta como request: o prazo recomeça, como no próprio handle
+    TEST_ASSERT_TRUE(portal.hasAccess(apiRequest("GET", "/api/status", cookie, Form(), 1799999)));
+    TEST_ASSERT_TRUE(portal.hasAccess(apiRequest("GET", "/api/status", cookie, Form(), 3599998)));
+    TEST_ASSERT_FALSE(portal.hasAccess(apiRequest("GET", "/api/status", cookie, Form(), 5399998)));
+}
+
 void test_unknown_api_routes_are_404() {
     MemConfigStore store;
     Portal portal(store, defaults(), true, fakeRandom);
@@ -723,6 +735,7 @@ int main(int argc, char** argv) {
     RUN(test_ui25_store_failure_is_500);
     RUN(test_api_saves_and_reports_the_restart);
     RUN(test_ui29_reboot_route_restarts);
+    RUN(test_ui21_access_is_known_before_the_status_is_built);
     RUN(test_unknown_api_routes_are_404);
     RUN(test_ui34_no_answer_has_passwords_or_api_settings);
     const int failures = UNITY_END();
