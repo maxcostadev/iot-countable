@@ -1,15 +1,15 @@
 # portal-ui proofs
 
-**HEAD**: fef0fb8
+**HEAD**: d6e4d87
 **Tree**: clean
-**Result**: 60 pass, 18 fail; mutations 0 killed, 0 not
+**Result**: 77 pass, 1 fail; mutations 3 killed, 0 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
-| C1 | `browser captures/phone-entrar.running.png` | - | - | **not judged** (screens.md) |
-| C1 | `browser captures/desktop-entrar.running.png` | - | - | **not judged** (screens.md) |
+| C1 | `browser captures/phone-entrar.running.png` | - | - | pass |
+| C1 | `browser captures/desktop-entrar.running.png` | - | - | pass |
 | C2 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui02_login_opens_a_session` | count unknown | - | pass |
-| C2 | `cd portal-ui && npx vitest run src/screens/Login.test.jsx -t "ui02 a valid login opens Início"` | 1 | 1 | pass |
+| C2 | `cd portal-ui && npx vitest run src/screens/Login.test.jsx -t "ui02 a valid login opens Início"` | 2 | 2 | pass |
 | C3 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui03_wrong_login_is_401_without_sessio` | count unknown | - | pass |
 | C3 | `cd portal-ui && npx vitest run src/screens/Login.test.jsx -t "ui03 a wrong login shows the message"` | 1 | 1 | pass |
 | C4 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui04_api_without_session_returns_only_` | count unknown | - | pass |
@@ -18,30 +18,30 @@
 | C6 | `pio test -d firmware/departure-ta7670e -e native -f test_portal_sessions -a test_ui06_session_ends_after_30_mi` | count unknown | - | pass |
 | C7 | `pio test -d firmware/departure-ta7670e -e native -f test_portal_sessions -a test_ui07_new_login_ends_the_previ` | count unknown | - | pass |
 | C8 | `cd portal-ui && npx vitest run src/App.test.jsx -t "ui08 a 401 shows the login"` | 1 | 1 | pass |
-| C9 | `browser captures/phone-inicio.running.png` | - | - | **not judged** (screens.md) |
-| C9 | `browser captures/desktop-inicio.running.png` | - | - | **not judged** (screens.md) |
-| C10 | `browser captures/phone-inicio-chegada.running.png` | - | - | **not judged** (screens.md) |
+| C9 | `browser captures/phone-inicio.running.png` | - | - | pass |
+| C9 | `browser captures/desktop-inicio.running.png` | - | - | pass |
+| C10 | `browser captures/phone-inicio-chegada.running.png` | - | - | pass |
 | C10 | `pio test -d firmware/arrival-devkit -e native -f test_portal_json -a test_ui10_arrival_status_has_no_departure` | count unknown | - | pass |
-| C11 | `browser captures/phone-inicio-sem-internet.running.png` | - | - | **not judged** (screens.md) |
+| C11 | `browser captures/phone-inicio-sem-internet.running.png` | - | - | pass |
 | C11 | `cd portal-ui && npx vitest run src/screens/Home.test.jsx -t "ui11 without network shows the board own network"` | 1 | 1 | pass |
 | C12 | `cd portal-ui && npx vitest run src/screens/Home.test.jsx -t "ui12 an open absence shows the API notice"` | 1 | 1 | pass |
 | C13 | `cd portal-ui && npx vitest run src/screens/Home.test.jsx -t "ui13 an empty queue reads tudo enviado"` | 1 | 1 | pass |
-| C14 | `browser captures/phone-inicio-dark.running.png` | - | - | **not judged** (screens.md) |
+| C14 | `browser captures/phone-inicio-dark.running.png` | - | - | pass |
 | C15 | `cd portal-ui && npx vitest run src/useStatus.test.jsx -t "ui15 polls every 2000 ms while visible"` | 1 | 1 | pass |
 | C16 | `cd portal-ui && npx vitest run src/useStatus.test.jsx -t "ui16 does not poll while hidden"` | 1 | 1 | pass |
-| C17 | `browser captures/phone-inicio-placa-fora.running.png` | - | - | **not judged** (screens.md) |
+| C17 | `browser captures/phone-inicio-placa-fora.running.png` | - | - | pass |
 | C17 | `cd portal-ui && npx vitest run src/useStatus.test.jsx -t "ui17 the third failure in a row raises the notice"` | 1 | 1 | pass |
 | C18 | `cd portal-ui && npx vitest run src/useStatus.test.jsx -t "ui18 one answer clears the notice"` | 1 | 1 | pass |
-| C19 | `browser captures/phone-medicoes.running.png` | - | - | **not judged** (screens.md) |
-| C19 | `browser captures/phone-medicoes-dark.running.png` | - | - | **not judged** (screens.md) |
-| C19 | `browser captures/desktop-medicoes.running.png` | - | - | **not judged** (screens.md) |
+| C19 | `browser captures/phone-medicoes.running.png` | - | - | pass |
+| C19 | `browser captures/phone-medicoes-dark.running.png` | - | - | pass |
+| C19 | `browser captures/desktop-medicoes.running.png` | - | - | pass |
 | C20 | `cd portal-ui && npx vitest run src/screens/Measures.test.jsx -t "ui20 keeps the CAL texts"` | 1 | 1 | pass |
 | C21 | `walk - na bancada, com a aba Medições aberta, cortar o feixe 20 vezes: o serial mostra 20 beam, cada lora tx D` | - | - | **no Walked line** |
-| C22 | `browser captures/phone-configuracoes.running.png` | - | - | **not judged** (screens.md) |
-| C22 | `browser captures/desktop-configuracoes.running.png` | - | - | **not judged** (screens.md) |
+| C22 | `browser captures/phone-configuracoes.running.png` | - | - | pass |
+| C22 | `browser captures/desktop-configuracoes.running.png` | - | - | pass |
 | C22 | `pio test -d firmware/departure-ta7670e -e native -f test_portal_json -a test_ui22_config_shows_the_saved_value` | count unknown | - | pass |
 | C23 | `cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t "ui23 the arrival has no reader group"` | 1 | 1 | pass |
-| C24 | `browser captures/phone-configuracoes-erro.running.png` | - | - | **not judged** (screens.md) |
+| C24 | `browser captures/phone-configuracoes-erro.running.png` | - | - | pass |
 | C24 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui24_rejected_field_is_named_and_nothi` | count unknown | - | pass |
 | C24 | `cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t "ui24 a rejected field is marked and keeps the` | 1 | 1 | pass |
 | C25 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui25_store_failure_is_500` | count unknown | - | pass |
@@ -49,7 +49,7 @@
 | C26 | `cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t "ui26 no answer shows the message"` | 1 | 1 | pass |
 | C27 | `pio test -d firmware/departure-ta7670e -e native -f test_device_config -a test_ui27_restart_needed_for_every_f` | count unknown | - | pass |
 | C27 | `cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t "ui27 shows Falta reiniciar from the board ans` | 1 | 1 | pass |
-| C28 | `browser captures/phone-reiniciar.running.png` | - | - | **not judged** (screens.md) |
+| C28 | `browser captures/phone-reiniciar.running.png` | - | - | pass |
 | C29 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui29_reboot_route_restarts` | count unknown | - | pass |
 | C29 | `cd portal-ui && npx vitest run src/screens/Restart.test.jsx -t "ui29 shows the login once the board answers ag` | 1 | 1 | pass |
 | C30 | `cd portal-ui && npx vitest run src/screens/Restart.test.jsx -t "ui30 cancel sends nothing"` | 1 | 1 | pass |
@@ -57,8 +57,8 @@
 | C32 | `cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t "ui32 polling keeps what is being typed"` | 1 | 1 | pass |
 | C33 | `cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t "ui33 Mostrar reveals the typed password"` | 1 | 1 | pass |
 | C34 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_ui34_no_answer_has_passwords_or_api_se` | count unknown | - | pass |
-| C35 | `browser captures/phone-historico.running.png` | - | - | **not judged** (screens.md) |
-| C35 | `browser captures/desktop-historico.running.png` | - | - | **not judged** (screens.md) |
+| C35 | `browser captures/phone-historico.running.png` | - | - | pass |
+| C35 | `browser captures/desktop-historico.running.png` | - | - | pass |
 | C36 | `pio test -d firmware/departure-ta7670e -e native -f test_portal_json -a test_ui36_absences_newest_first_with_o` | count unknown | - | pass |
 | C36 | `cd portal-ui && npx vitest run src/screens/History.test.jsx -t "ui36 keeps the HB texts"` | 1 | 1 | pass |
 | C37 | `cd portal-ui && npx vitest run src/events.test.js -t "ui37 every firmware message has a phrase"` | 1 | 1 | pass |
@@ -84,3 +84,11 @@
 | Build | `bash scripts/check-shared-copies.sh` | - | - | pass |
 | Build | `bash scripts/check-arrival-no-api.sh` | - | - | pass |
 | Build | `bash scripts/check-portal-page.sh` | - | - | pass |
+
+## Mutations
+
+| Mutation | Location | Killed |
+| --- | --- | --- |
+| UI-02: login no longer goes back to Inicio (keeps the previous tab) | `portal-ui/src/App.jsx:38` | yes |
+| UI-27: /api/status ignores the reader settings in the restart notice | `firmware/departure-ta7670e/lib/core/portal.cpp:76` | yes |
+| UI-32: settings are re-read on every poll | `portal-ui/src/screens/Settings.jsx:47` | yes |
