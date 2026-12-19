@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks'
 import { logout } from './api.js'
 import { Icon, Note } from './Icon.jsx'
+import { Home } from './screens/Home.jsx'
 import { Login } from './screens/Login.jsx'
 import { useStatus } from './useStatus.js'
 
@@ -13,7 +14,7 @@ const TABS = [
 ]
 
 const SCREENS = {
-  inicio: () => <h1>Início</h1>,
+  inicio: Home,
   medicoes: () => <h1>Medições</h1>,
   configuracoes: () => <h1>Configurações</h1>,
   historico: () => <h1>Histórico</h1>,

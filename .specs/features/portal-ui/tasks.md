@@ -344,8 +344,8 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Segue as seis fotos `captures/*-inicio*.png`
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Segue as seis fotos `captures/*-inicio*.png`
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
