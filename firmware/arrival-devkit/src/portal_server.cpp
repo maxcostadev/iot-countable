@@ -3,7 +3,6 @@
 #include <WebServer.h>
 #include <WiFi.h>
 #include <esp_system.h>
-#include <mbedtls/base64.h>
 
 #include <atomic>
 
@@ -49,24 +48,6 @@ struct PortalContext {
     BootHold boot;
 };
 
-// "Basic base64(usuario:senha)"; sem cabeçalho válido, os dois ficam vazios.
-void readLogin(const String& header, std::string* user, std::string* password) {
-    if (!header.startsWith("Basic ")) return;
-    const char* encoded = header.c_str() + 6;
-    unsigned char text[200];
-    size_t len = 0;
-    if (mbedtls_base64_decode(text, sizeof(text), &len,
-                              reinterpret_cast<const unsigned char*>(encoded),
-                              strlen(encoded)) != 0) {
-        return;
-    }
-    const std::string decoded(reinterpret_cast<char*>(text), len);
-    const size_t colon = decoded.find(':');
-    if (colon == std::string::npos) return;
-    *user = decoded.substr(0, colon);
-    *password = decoded.substr(colon + 1);
-}
-
 // A página não leva nenhum dado da placa: não passa pelo Portal nem pede login.
 void sendPage(WebServer& server) {
     server.sendHeader("Content-Encoding", "gzip");
@@ -87,7 +68,6 @@ void handleRequest(PortalContext& ctx) {
     if (server.method() == HTTP_POST) request.method = "POST";
     request.path = server.uri().c_str();
     request.nowMs = millis();
-    readLogin(server.header("Authorization"), &request.user, &request.password);
     request.cookie = server.header("Cookie").c_str();
     for (int i = 0; i < server.args(); ++i) {
         request.form[server.argName(i).c_str()] = server.arg(i).c_str();
@@ -103,14 +83,8 @@ void handleRequest(PortalContext& ctx) {
     if (ctx.params.fillStatus && ctx.portal.hasAccess(request)) ctx.params.fillStatus(&status);
 
     const PortalResponse response = ctx.portal.handle(request, status);
-    const bool api = request.path.compare(0, 5, "/api/") == 0;
-    // na API o login é a tela da interface: o cabeçalho abriria a janela do navegador
-    if (response.status == 401 && !api) {
-        server.sendHeader("WWW-Authenticate", "Basic realm=\"tirolesa\"");
-    }
     if (!response.cookie.empty()) server.sendHeader("Set-Cookie", response.cookie.c_str());
-    server.send(response.status, api ? "application/json" : "text/html; charset=utf-8",
-                response.body.c_str());
+    server.send(response.status, "application/json", response.body.c_str());
 
     if (response.effect == PortalEffect::ConnectWifi) {
         delay(SEND_MS);
@@ -129,8 +103,8 @@ void portalTask(void* arg) {
     ctx.link.begin(ctx.wifi.apEnabled(), config.deviceId, config.apPassword, *ctx.params.log);
     ctx.wifi.setCredentials(config.ssid, config.wifiPassword, millis());
 
-    static const char* headers[] = {"Authorization", "Cookie"};
-    ctx.server.collectHeaders(headers, 2);
+    static const char* headers[] = {"Cookie"};
+    ctx.server.collectHeaders(headers, 1);
     // sem rotas registradas: fora a página, tudo passa pelo Portal, que exige o login
     ctx.server.onNotFound([&ctx]() { handleRequest(ctx); });
     ctx.server.begin();

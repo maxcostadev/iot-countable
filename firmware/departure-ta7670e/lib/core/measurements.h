@@ -1,5 +1,5 @@
 // Medições para calibrar, copiadas das tarefas que as colhem para a página do portal
-// (CAL-01..06). Valores e instantes em millis; o Portal formata e escreve `sem medição`.
+// (CAL-01..06). Valores e instantes em millis; a interface formata e escreve `sem medição`.
 // A cópia é protegida por um mutex próprio, que só cobre a cópia da struct (SYNC-10, CFG-10).
 #pragma once
 

@@ -1,5 +1,5 @@
-// Páginas do portal: login, status, formulários e reinício (CFG-02..04, CFG-09, CFG-11).
-// A API em /api/* (JSON, login por cookie) convive com as páginas HTML.
+// API do portal em /api/*: login por cookie, status, ajustes e reinício (CFG-02..04, CFG-09,
+// CFG-11), sempre em JSON. A página em `/` não leva dado nenhum e é entregue pelo adaptador.
 // Não conhece API_DEVICE_KEY nem API_BASE_URL. O adaptador só traduz o request.
 #pragma once
 
@@ -15,10 +15,8 @@
 struct PortalRequest {
     std::string method;  // "GET" ou "POST"
     std::string path;
-    std::string user;  // do HTTP Basic; vazio sem login
-    std::string password;
     Form form;
-    std::string cookie;  // cabeçalho Cookie, usado pela API
+    std::string cookie;  // cabeçalho Cookie
     uint32_t nowMs;      // millis() do request
 };
 
@@ -45,7 +43,7 @@ enum class PortalEffect { None, ConnectWifi, Reboot };
 
 struct PortalResponse {
     int status;
-    std::string body;  // HTML; JSON em /api/*
+    std::string body;  // JSON
     PortalEffect effect;
     std::string ssid;          // só em ConnectWifi
     std::string wifiPassword;  // só em ConnectWifi
@@ -54,7 +52,7 @@ struct PortalResponse {
 
 class Portal {
 public:
-    // `departure`: mostra hora, fila e a potência do leitor.
+    // `departure`: responde hora, fila e os ajustes do leitor.
     Portal(IConfigStore& store, const DeviceConfig& defaults, bool departure, RandomFill random)
         : store_(store), defaults_(defaults), departure_(departure), sessions_(random) {}
 
@@ -68,10 +66,6 @@ public:
     void expireSessions(uint32_t nowMs) { sessions_.expire(nowMs); }
 
 private:
-    PortalResponse api(const PortalRequest& request, const PortalStatus& status);
-    PortalResponse save(const ApplyResult& result);
-    std::string statusPage(const PortalStatus& status);
-
     IConfigStore& store_;
     DeviceConfig defaults_;
     bool departure_;
