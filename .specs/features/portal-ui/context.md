@@ -25,6 +25,8 @@ Resposta às cinco perguntas, em 2026-12-19: "concordo com todas as recomendaç�
 
 - **Aprovação da spec e do visual, 2026-12-19:** "ta tudo otimo prossiga com a atualização". Antes disso o usuário perguntou sobre os 30 min e o reinício; as duas regras ficaram como propostas: o login expira, o portal não, e os ajustes fora o Wi-Fi valem só depois de reiniciar.
 
+- **Uma sessão por vez, 2026-12-19:** "limite o numero de sessoes para apenas 1 por vez depois disso pode executar a implementacao". Um login novo encerra o anterior. A mesma frase aprova as tarefas, inclusive a gravação na placa da partida (T19) e a execução em três subagentes.
+
 ### Agent's Discretion
 
 - **Visual:** delegado ("veja um visual legal agradavel e moderno"). A proposta é o protótipo `prototype.html` e as fotos em `captures/`.
