@@ -708,7 +708,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** B1 (T1–T7), HEAD 690522f, returned; B2 (T8–T14), HEAD 114e6d3, returned; B3 (T15–T22), HEAD 40fe6f5, returned
+**Dispatched:** B1 (T1–T7), HEAD 690522f, returned; B2 (T8–T14), HEAD 114e6d3, returned; B3 (T15–T22), HEAD 40fe6f5, returned; Verifier e telas rodada 1, HEAD fef0fb8
 **Walk (simulada):** 2026-12-19, sem placa. Rodar `cd portal-ui && node build.mjs --dist-only && node mock/server.mjs [--arrival] [--offline]`; login `admin` / `senha-exemplo`; `POST /__mock` troca o estado (`down` para placa sem resposta). Entrar: tela inicial. Início: após o login (`--arrival` chegada, `--offline` sem internet e ausência aberta). Medições, Configurações e Histórico: abas. Erro: salvar Menor corte = 900. Reiniciar: salvar 80 e tocar em Reiniciar no aviso. Fotos em `captures/*.running.png` (17). Na bancada: pendente (C21 e o item de 10 min da T19).
 
 ---
