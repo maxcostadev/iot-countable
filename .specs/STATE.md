@@ -8,6 +8,12 @@
 - **decision**: Cada placa tem o próprio projeto em `firmware/<nome>/`. As regras ficam em `lib/core/`, sem dependência do Arduino, e são testadas com `pio test -e native`; `src/` só contém os adaptadores de hardware. O protocolo LoRa é copiado entre as pastas, e o CI verifica se as cópias são idênticas.
 - **rationale**: O usuário pediu as firmwares separadas "para não misturar nada" e confirmou a cópia do header LoRa com o mesmo teste em cada pasta.
 
+### AD-002: Interface do portal com origem única, embutida no firmware
+- **status**: active
+- **date**: 2026-12-19
+- **decision**: A interface do portal é um projeto Preact em `portal-ui/`. A compilação gera `portal.html.gz`, copiado para `src/` das duas placas, versionado e embutido no firmware. O portal em `lib/core/` só responde JSON.
+- **rationale**: O celular fica sem internet na rede da placa, então tudo sai dela. Versionar o arquivo gerado dispensa o Node para compilar o firmware. O custo é um arquivo gerado no git, conferido por `scripts/check-portal-page.sh`. A cópia por placa segue a AD-001.
+
 ## Handoff
 
 - **Feature**: tirolesa-trips (`.specs/features/tirolesa-trips/`)
