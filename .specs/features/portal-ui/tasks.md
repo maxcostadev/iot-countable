@@ -115,11 +115,11 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Eventos, cortes, tags e ausências vêm do mais recente para o mais antigo
-- [ ] A ausência aberta traz `open: true`
-- [ ] A chegada não recebe nenhum campo da partida
-- [ ] Textos com aspas, `<` e `\` voltam iguais ao ler o JSON
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Eventos, cortes, tags e ausências vêm do mais recente para o mais antigo
+- [x] A ausência aberta traz `open: true`
+- [x] A chegada não recebe nenhum campo da partida
+- [x] Textos com aspas, `<` e `\` voltam iguais ao ler o JSON
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick

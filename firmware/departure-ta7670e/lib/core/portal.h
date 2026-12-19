@@ -27,6 +27,7 @@ struct PortalStatus {
     std::string network;  // SSID conectado; vazio sem conexão
     std::string ip;
     std::vector<std::string> events;  // EventLog::snapshot()
+    bool restartNeeded = false;       // gravado diferente do em uso (UI-27)
     DeviceConfig config;              // em uso, carregada no boot
     std::string time;                 // só na partida; vazio sem hora
     size_t queueSize = 0;             // só na partida
