@@ -282,9 +282,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Toda mensagem de log do firmware tem frase; um teste as extrai de `firmware/*/`
-- [ ] Uma mensagem desconhecida aparece só no original
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Toda mensagem de log do firmware tem frase; um teste as extrai de `firmware/*/`
+- [x] Uma mensagem desconhecida aparece só no original
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
