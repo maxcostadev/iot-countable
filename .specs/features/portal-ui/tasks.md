@@ -526,9 +526,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] O README explica abas, login, reinício e como alterar a interface
-- [ ] CFG-02, CFG-03, CFG-06 e as medições de `tirolesa-trips` apontam para esta spec
-- [ ] Gate `build` passa, sem nenhum teste removido
+- [x] O README explica abas, login, reinício e como alterar a interface
+- [x] CFG-02, CFG-03, CFG-06 e as medições de `tirolesa-trips` apontam para esta spec
+- [x] Gate `build` passa, sem nenhum teste removido
 
 **Tests**: none
 **Gate**: build

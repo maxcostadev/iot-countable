@@ -6,6 +6,7 @@
 - `.github/copilot-instructions.md`: regras de negócio e padrões de código.
 - `.github/AGENTS.md`: fluxo de trabalho, conferências e instalação.
 - `.specs/features/tirolesa-trips/`: especificação, design e tarefas. Em conflito, a spec vale.
+- `.specs/features/portal-ui/`: o portal (telas, login e API). Nesses assuntos, ela vale sobre a anterior.
 
 ## Projeto
 
@@ -13,8 +14,9 @@ Duas placas ESP32 ligadas por LoRa registram cada lançamento da tirolesa (AD-00
 
 - `firmware/departure-ta7670e/`: LilyGO T-A7670E usada pelo Wi-Fi, com o modem celular sem alimentação.
 - `firmware/arrival-devkit/`: ESP32 DevKit.
+- `portal-ui/`: a interface do portal, igual nas duas placas (AD-002).
 
-Stack: C++11, Arduino-ESP32, PlatformIO, Unity, ArduinoJson (partida).
+Stack: C++11, Arduino-ESP32, PlatformIO, Unity, ArduinoJson. Interface: Preact, esbuild, Vitest e Playwright.
 
 ## Regras de negócio
 
@@ -31,6 +33,7 @@ Stack: C++11, Arduino-ESP32, PlatformIO, Unity, ArduinoJson (partida).
 
 - Toda regra que muda o que acontece com uma viagem fica em `lib/core/`, sem Arduino, com teste.
 - `src/` tem adaptadores finos e o `main.cpp`. Não coloque decisão sem teste neles.
+- O portal em `lib/core/` só responde JSON; textos e telas ficam em `portal-ui/`. Depois de mudar a interface, `npm run build` e versione o `portal.html.gz` das duas placas.
 - Arquivos comuns às duas placas são idênticos; altere os dois lados (`scripts/check-shared-copies.sh`).
 - ISR com `IRAM_ATTR`, curta, sem log nem serial.
 - Contas de tempo com `millis()` em aritmética sem sinal, corretas na volta do contador.
