@@ -263,6 +263,40 @@ void test_cleared_store_loads_the_defaults() {
     TEST_ASSERT_EQUAL_UINT32(50, loadConfig(store, defaults()).beamDebounceMs);
 }
 
+struct Change {
+    const char* field;
+    const char* value;
+};
+
+void test_ui27_restart_needed_for_every_field_but_wifi() {
+    TEST_ASSERT_FALSE(restartNeeded(defaults(), defaults(), true));
+    TEST_ASSERT_FALSE(restartNeeded(defaults(), defaults(), false));
+
+    const Change changes[] = {
+        {"device_id", "partida-02"},          {"network_id", "2"},
+        {"trip_timeout_ms", "30000"},         {"group_window_ms", "4000"},
+        {"beam_debounce_ms", "80"},           {"portal_user", "operador"},
+        {"portal_password", "outra-senha"},   {"ap_password", "outra-senha"},
+    };
+    for (const Change& change : changes) {
+        const ApplyResult r = applyParams(one(change.field, change.value), defaults(), true);
+        TEST_ASSERT_TRUE_MESSAGE(r.ok, change.field);
+        TEST_ASSERT_TRUE_MESSAGE(restartNeeded(r.next, defaults(), true), change.field);
+        TEST_ASSERT_TRUE_MESSAGE(restartNeeded(r.next, defaults(), false), change.field);
+    }
+    const Change reader[] = {{"rfid_tx_power_dbm", "20"}, {"rfid_window_ms", "3000"}};
+    for (const Change& change : reader) {
+        const ApplyResult r = applyParams(one(change.field, change.value), defaults(), true);
+        TEST_ASSERT_TRUE_MESSAGE(restartNeeded(r.next, defaults(), true), change.field);
+        TEST_ASSERT_FALSE_MESSAGE(restartNeeded(r.next, defaults(), false), change.field);
+    }
+
+    DeviceConfig saved = defaults();
+    strcpy(saved.ssid, "outra-rede");
+    strcpy(saved.wifiPassword, "outra-senha");
+    TEST_ASSERT_FALSE(restartNeeded(saved, defaults(), true));
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -280,6 +314,7 @@ int main(int argc, char** argv) {
     RUN(test_blank_wifi_password_keeps_the_current_one);
     RUN(test_cfg07_new_credentials_required_from_next_load);
     RUN(test_cleared_store_loads_the_defaults);
+    RUN(test_ui27_restart_needed_for_every_field_but_wifi);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }

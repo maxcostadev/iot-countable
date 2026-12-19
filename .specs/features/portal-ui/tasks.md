@@ -137,9 +137,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Cada campo diferente liga o aviso; SSID e senha do Wi-Fi não ligam
-- [ ] Na chegada, os campos do leitor são ignorados
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Cada campo diferente liga o aviso; SSID e senha do Wi-Fi não ligam
+- [x] Na chegada, os campos do leitor são ignorados
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick

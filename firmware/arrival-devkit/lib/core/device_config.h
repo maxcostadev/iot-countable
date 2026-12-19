@@ -51,3 +51,7 @@ ApplyResult applyParams(const Form& form, const DeviceConfig& saved, bool hasRfi
 
 // Campos: ssid (obrigatório) e password (em branco mantém a atual).
 ApplyResult applyWifi(const Form& form, const DeviceConfig& saved);
+
+// true quando reiniciar muda o que está em uso (UI-27). A rede Wi-Fi do local conecta na hora e
+// fica de fora; os campos do leitor só contam com hasRfid.
+bool restartNeeded(const DeviceConfig& saved, const DeviceConfig& inUse, bool hasRfid);
