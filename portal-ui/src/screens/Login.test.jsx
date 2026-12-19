@@ -66,6 +66,17 @@ describe('Login', () => {
     expect(screen.queryByRole('button', { name: 'Entrar' })).toBeNull()
   })
 
+  it('ui02 a valid login opens Início after a lost session', async () => {
+    await open()
+    await enter('admin', 'senha-exemplo')
+    fireEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+    session = false
+    await wait(2000)
+    await enter('admin', 'senha-exemplo')
+    expect(screen.getByRole('button', { name: 'Início' }).getAttribute('aria-current'))
+      .toBe('page')
+  })
+
   it('ui03 a wrong login shows the message', async () => {
     await open()
     await enter('admin', 'errada')

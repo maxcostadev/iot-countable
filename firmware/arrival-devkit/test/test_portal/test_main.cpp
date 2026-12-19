@@ -678,6 +678,18 @@ void test_ui25_store_failure_is_500() {
     }
 }
 
+void test_ui27_route_counts_reader_settings() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string cookie = login(portal);
+    Form params;
+    params["rfid_window_ms"] = "3000";
+    TEST_ASSERT_EQUAL_INT(
+        200, portal.handle(apiRequest("POST", "/api/params", cookie, params), status()).status);
+    assertHas(portal.handle(apiRequest("GET", "/api/status", cookie), status()).body,
+              "\"restartNeeded\":true");
+}
+
 void test_api_saves_and_reports_the_restart() {
     MemConfigStore store;
     Portal portal(store, defaults(), true, fakeRandom);
@@ -813,6 +825,7 @@ int main(int argc, char** argv) {
     RUN(test_ui25_store_failure_is_500);
     RUN(test_api_saves_and_reports_the_restart);
     RUN(test_ui29_reboot_route_restarts);
+    RUN(test_ui27_route_counts_reader_settings);
     RUN(test_ui21_access_is_known_before_the_status_is_built);
     RUN(test_unknown_api_routes_are_404);
     RUN(test_ui34_no_answer_has_passwords_or_api_settings);
