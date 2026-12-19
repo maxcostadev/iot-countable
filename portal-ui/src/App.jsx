@@ -1,0 +1,63 @@
+// Moldura do portal: cabeçalho, abas, aviso de placa sem resposta e a troca de telas.
+import { useState } from 'preact/hooks'
+import { Icon, Note } from './Icon.jsx'
+import { useStatus } from './useStatus.js'
+
+const TABS = [
+  ['inicio', 'Início', 'M3 11l9-7 9 7v9h-6v-6H9v6H3z'],
+  ['medicoes', 'Medições', 'M3 17l5-6 4 4 5-8 4 5M3 21h18'],
+  ['configuracoes', 'Configurações', 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6'],
+  ['historico', 'Histórico', 'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4'],
+]
+
+const SCREENS = {
+  inicio: () => <h1>Início</h1>,
+  medicoes: () => <h1>Medições</h1>,
+  configuracoes: () => <h1>Configurações</h1>,
+  historico: () => <h1>Histórico</h1>,
+}
+
+export function App() {
+  const [out, setOut] = useState(false)
+  const [device, setDevice] = useState('')
+  const [tab, setTab] = useState('inicio')
+  const { data, stale } = useStatus(!out, name => {
+    setDevice(name)
+    setOut(true)
+  })
+
+  if (out) return <div id="login" />
+
+  function open(id) {
+    setTab(id)
+    document.documentElement.scrollTop = 0
+  }
+
+  const Screen = SCREENS[tab]
+  return (
+    <div id="app">
+      <header id="top">
+        <div class="brand">
+          <Icon d="M2 5l20 5M11 7.5v4M7 12h8l-1.5 6h-5z" />
+          <span>{data?.device ?? device}</span>
+        </div>
+      </header>
+      <nav aria-label="Seções">
+        {TABS.map(([id, name, icon]) => (
+          <button key={id} type="button" aria-current={tab === id ? 'page' : undefined}
+            onClick={() => open(id)}>
+            <Icon d={icon} />{name}
+          </button>
+        ))}
+      </nav>
+      <main>
+        {stale && (
+          <Note role="alert" title="A placa não está respondendo">
+            Os dados abaixo são de antes. Tentando de novo.
+          </Note>
+        )}
+        {data ? <Screen status={data} /> : <p class="soft" role="status">Carregando</p>}
+      </main>
+    </div>
+  )
+}
