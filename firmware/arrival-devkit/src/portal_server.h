@@ -1,5 +1,5 @@
-// Servidor do portal numa task própria no core 0 (CFG-02, CFG-08, CFG-10). A task é a única
-// dona do Wi-Fi: atende o WebServer, roda o WifiSupervisor e lê o BOOT. Igual nas duas placas.
+// Servidor do portal no core 0 (CFG-02, CFG-08, CFG-10): o esp_http_server atende os requests na
+// task dele; a portalTask roda o WifiSupervisor e lê o BOOT. Igual nas duas placas.
 #pragma once
 
 #include <Arduino.h>

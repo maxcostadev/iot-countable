@@ -28,7 +28,47 @@ std::string field(const Form& form, const char* name) {
     return it == form.end() ? "" : it->second;
 }
 
+int hexValue(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+std::string decode(const std::string& text) {
+    std::string out;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (text[i] == '+') {
+            out += ' ';
+        } else if (text[i] == '%' && i + 2 < text.size() && hexValue(text[i + 1]) >= 0 &&
+                   hexValue(text[i + 2]) >= 0) {
+            out += static_cast<char>(hexValue(text[i + 1]) * 16 + hexValue(text[i + 2]));
+            i += 2;
+        } else {
+            out += text[i];
+        }
+    }
+    return out;
+}
+
 }  // namespace
+
+Form parseForm(const std::string& body) {
+    Form form;
+    size_t start = 0;
+    while (start < body.size()) {
+        size_t end = body.find('&', start);
+        if (end == std::string::npos) end = body.size();
+        const std::string pair = body.substr(start, end - start);
+        const size_t equals = pair.find('=');
+        if (!pair.empty()) {
+            form[decode(pair.substr(0, equals))] =
+                equals == std::string::npos ? "" : decode(pair.substr(equals + 1));
+        }
+        start = end + 1;
+    }
+    return form;
+}
 
 bool Portal::hasAccess(const PortalRequest& request) {
     return sessions_.valid(sessionToken(request.cookie), request.nowMs);

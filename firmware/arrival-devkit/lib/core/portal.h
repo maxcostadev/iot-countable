@@ -50,6 +50,10 @@ struct PortalResponse {
     std::string cookie;        // Set-Cookie; vazio = nenhum
 };
 
+// Corpo `application/x-www-form-urlencoded` -> campos (`+` é espaço, `%XX` é um byte).
+// Um `%` sem dois dígitos hexadecimais fica como está.
+Form parseForm(const std::string& body);
+
 class Portal {
 public:
     // `departure`: responde hora, fila e os ajustes do leitor.
