@@ -257,6 +257,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 
 ### P1: Configurar a placa pelo portal
 
+> Desde a spec [`portal-ui`](../portal-ui/spec.md): CFG-02 e CFG-03 valem pela tela de login (UI-01 a UI-04), e CFG-06 pelo campo marcado (UI-24).
+
 **User Story**: Como operador, quero conectar o celular em cada placa e configurar a rede Wi-Fi e os parâmetros numa página, como num roteador, sem regravar o firmware.
 
 **Why P1**: Pedido do usuário: "eu preciso que esse portal de configuração esteja disponivel nos dois esp32". Sem Wi-Fi nenhuma viagem chega à API, e `BEAM_DEBOUNCE_MS` só é acertado depois de medir descidas reais.
@@ -284,6 +286,8 @@ A tirolesa precisa registrar cada lançamento (1 ou mais pessoas na mesma cadeir
 ---
 
 ### P2: Medir para calibrar
+
+> Desde a spec [`portal-ui`](../portal-ui/spec.md): as medições ficam na aba Medições e não exigem recarregar a página (UI-15, UI-19, UI-20). Os textos de CAL-01 a CAL-06 continuam.
 
 **User Story**: Como operador, quero ver no portal as medidas de uma descida real para escolher os valores dos ajustes no local.
 
