@@ -9,7 +9,8 @@ Implement these tasks with the `tlc-spec-driven` skill: **activate it by name an
 ---
 
 **Design**: `.specs/features/portal-ui/design.md`
-**Status**: Draft
+**Status**: Approved
+**Approved**: 2026-12-19 - user: "limite o numero de sessoes para apenas 1 por vez depois disso pode executar a implementacao"
 **Mutations**: 3
 **Build**: `pio run -d firmware/departure-ta7670e -e t-a7670e; pio run -d firmware/arrival-devkit -e esp32dev; pio test -d firmware/departure-ta7670e -e native; pio test -d firmware/arrival-devkit -e native; cd portal-ui && npx vitest run; cd portal-ui && npx playwright test; bash scripts/check-shared-copies.sh; bash scripts/check-arrival-no-api.sh; bash scripts/check-portal-page.sh`
 
@@ -93,7 +94,7 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] O quinto acesso encerra o aberto há mais tempo
+- [ ] Um login novo encerra o acesso anterior
 - [ ] 1799999 ms sem request mantém o acesso; 1800000 ms encerra, inclusive na volta do contador de `millis()`
 - [ ] `scripts/check-shared-copies.sh` compara o módulo
 - [ ] Gate `quick` passa, sem nenhum teste removido
@@ -559,8 +560,8 @@ Proof: `cd portal-ui && npx vitest run src/App.test.jsx -t "ui05 Sair shows the 
 **C6** - Um acesso vale com 1799999 ms sem request e termina com 1800000 ms (UI-06)
 Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal_sessions -a test_ui06_session_ends_after_30_min_idle`
 
-**C7** - O quinto acesso encerra o mais antigo e mantém os outros três (UI-07)
-Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal_sessions -a test_ui07_fifth_session_ends_the_oldest`
+**C7** - Um login novo encerra o acesso anterior (UI-07)
+Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal_sessions -a test_ui07_new_login_ends_the_previous_session`
 
 **C8** - Um 401 com o portal aberto mostra o login (UI-08)
 Proof: `cd portal-ui && npx vitest run src/App.test.jsx -t "ui08 a 401 shows the login"`

@@ -1,7 +1,8 @@
 # Portal UI Specification
 
 **Status**: aprovada em 2026-12-19
-**Approved**: 2026-12-19 - user: "ta tudo otimo prossiga com a atualização"
+**Approved**: 2026-12-19 - user: "limite o numero de sessoes para apenas 1 por vez depois disso pode executar a implementacao"
+**Previous approval**: 2026-12-19 - user: "ta tudo otimo prossiga com a atualização" (antes do limite de uma sessão)
 
 ## Problem Statement
 
@@ -37,7 +38,7 @@ O portal das duas placas é HTML sem estilo, com todos os dados e formulários n
 | Visual | protótipo em `prototype.html` e fotos em `captures/` | usuário delegou: "veja um visual legal agradavel e moderno para o portal"; as fotos passam a valer com a aprovação desta spec | y |
 | Placas | a mesma interface nas duas; a chegada não mostra hora, fila, viagens, leitor, tags nem ausências | o portal já é igual nas duas e já esconde esses dados na chegada | y |
 | Fim do acesso | ao tocar em Sair, ao reiniciar a placa ou após 30 min sem nenhum request | o acesso fica só na memória da placa; com a página aberta, a atualização o mantém | y |
-| Acessos simultâneos | até 4; o quinto login encerra o mais antigo | limite de memória, com folga para um operador com celular e computador | y |
+| Acessos simultâneos | apenas 1; um login novo encerra o anterior | usuário, 2026-12-19: "limite o numero de sessoes para apenas 1 por vez depois disso pode executar a implementacao". Encerrar o anterior, e não recusar o novo, evita ficar 30 min trancado ao trocar de aparelho | y |
 | Nomes dos ajustes | nomes em português comum no lugar das constantes (`NETWORK_ID` vira "Código do par de placas") | quem usa a página não lê o código | y |
 | Nomes dos eventos | frase em português ao lado da mensagem original do log | o README explica os problemas pela mensagem original | y |
 | Tema | claro ou escuro, conforme o aparelho, sem botão | recomendação aceita na conversa de 2026-12-19 | y |
@@ -62,7 +63,7 @@ O portal das duas placas é HTML sem estilo, com todos os dados e formulários n
 4. IF um request de dados ou de salvamento chega sem acesso ativo THEN o firmware SHALL responder HTTP 401 sem nenhum dado da placa além do nome dela (UI-04)
 5. WHEN o operador toca em Sair THEN o firmware SHALL encerrar aquele acesso e o portal SHALL mostrar a tela de login (UI-05)
 6. IF um acesso fica 30 min sem nenhum request THEN o firmware SHALL encerrá-lo (UI-06)
-7. WHEN um quinto acesso é aberto THEN o firmware SHALL encerrar o mais antigo dos quatro anteriores (UI-07)
+7. WHEN um login novo é aceito THEN o firmware SHALL encerrar o acesso anterior (UI-07)
 8. WHEN um request responde 401 com o portal aberto THEN o portal SHALL mostrar a tela de login (UI-08)
 
 **Independent Test**: errar a senha, entrar, sair e confirmar que os dados exigem novo login.

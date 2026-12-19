@@ -56,7 +56,7 @@ sequenceDiagram
 - **Purpose**: abre, confere e encerra acessos.
 - **Location**: `lib/core/portal_sessions.*` (nas duas placas)
 - **Interfaces**: `open(nowMs): string`, `valid(token, nowMs): bool` (renova o prazo), `close(token)`, `expire(nowMs)`
-- **Rules**: até 4; o quinto remove o aberto há mais tempo; 1800000 ms sem request encerra. O token tem 32 caracteres hexadecimais, de 16 bytes aleatórios que o adaptador fornece com `esp_fill_random`.
+- **Rules**: um acesso só; um login novo substitui o anterior; 1800000 ms sem request encerra. O token tem 32 caracteres hexadecimais, de 16 bytes aleatórios que o adaptador fornece com `esp_fill_random`.
 
 ### Portal JSON
 - **Purpose**: monta as respostas de status e de configuração.
