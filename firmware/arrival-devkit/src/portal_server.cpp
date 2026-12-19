@@ -27,6 +27,10 @@ std::vector<std::string> SharedLog::snapshot() {
 
 namespace {
 
+// A interface compactada, embutida por board_build.embed_files (portal-ui/build.mjs).
+extern const uint8_t PAGE_START[] asm("_binary_src_portal_html_gz_start");
+extern const uint8_t PAGE_END[] asm("_binary_src_portal_html_gz_end");
+
 const uint32_t SEND_MS = 500;  // tempo para a resposta chegar antes de mexer no Wi-Fi
 
 std::atomic<bool> g_wifiReset(false);
@@ -63,8 +67,20 @@ void readLogin(const String& header, std::string* user, std::string* password) {
     *password = decoded.substr(colon + 1);
 }
 
+// A página não leva nenhum dado da placa: não passa pelo Portal nem pede login.
+void sendPage(WebServer& server) {
+    server.sendHeader("Content-Encoding", "gzip");
+    server.sendHeader("Cache-Control", "no-cache");  // um firmware novo traz outra página
+    server.send_P(200, "text/html; charset=utf-8", reinterpret_cast<PGM_P>(PAGE_START),
+                  PAGE_END - PAGE_START);
+}
+
 void handleRequest(PortalContext& ctx) {
     WebServer& server = ctx.server;
+    if (server.method() == HTTP_GET && server.uri() == "/") {
+        sendPage(server);
+        return;
+    }
 
     PortalRequest request;
     if (server.method() == HTTP_GET) request.method = "GET";
@@ -72,6 +88,7 @@ void handleRequest(PortalContext& ctx) {
     request.path = server.uri().c_str();
     request.nowMs = millis();
     readLogin(server.header("Authorization"), &request.user, &request.password);
+    request.cookie = server.header("Cookie").c_str();
     for (int i = 0; i < server.args(); ++i) {
         request.form[server.argName(i).c_str()] = server.arg(i).c_str();
     }
@@ -82,13 +99,18 @@ void handleRequest(PortalContext& ctx) {
     status.ip = (connected ? WiFi.localIP() : WiFi.softAPIP()).toString().c_str();
     status.events = ctx.params.log->snapshot();
     status.config = ctx.params.config;
-    if (ctx.params.fillStatus) ctx.params.fillStatus(&status);
+    // fila, ausências e medições só são montadas para quem já entrou
+    if (ctx.params.fillStatus && ctx.portal.hasAccess(request)) ctx.params.fillStatus(&status);
 
     const PortalResponse response = ctx.portal.handle(request, status);
-    if (response.status == 401) {
+    const bool api = request.path.compare(0, 5, "/api/") == 0;
+    // na API o login é a tela da interface: o cabeçalho abriria a janela do navegador
+    if (response.status == 401 && !api) {
         server.sendHeader("WWW-Authenticate", "Basic realm=\"tirolesa\"");
     }
-    server.send(response.status, "text/html; charset=utf-8", response.body.c_str());
+    if (!response.cookie.empty()) server.sendHeader("Set-Cookie", response.cookie.c_str());
+    server.send(response.status, api ? "application/json" : "text/html; charset=utf-8",
+                response.body.c_str());
 
     if (response.effect == PortalEffect::ConnectWifi) {
         delay(SEND_MS);
@@ -107,9 +129,9 @@ void portalTask(void* arg) {
     ctx.link.begin(ctx.wifi.apEnabled(), config.deviceId, config.apPassword, *ctx.params.log);
     ctx.wifi.setCredentials(config.ssid, config.wifiPassword, millis());
 
-    static const char* headers[] = {"Authorization"};
-    ctx.server.collectHeaders(headers, 1);
-    // sem rotas registradas: tudo passa pelo Portal, que exige o login
+    static const char* headers[] = {"Authorization", "Cookie"};
+    ctx.server.collectHeaders(headers, 2);
+    // sem rotas registradas: fora a página, tudo passa pelo Portal, que exige o login
     ctx.server.onNotFound([&ctx]() { handleRequest(ctx); });
     ctx.server.begin();
 

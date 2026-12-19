@@ -60,6 +60,10 @@ public:
 
     PortalResponse handle(const PortalRequest& request, const PortalStatus& status);
 
+    // Se o request traz o acesso ativo (e o renova). O adaptador só monta os dados da
+    // partida quando há acesso.
+    bool hasAccess(const PortalRequest& request);
+
     // Encerra o acesso parado; chamado no laço do adaptador.
     void expireSessions(uint32_t nowMs) { sessions_.expire(nowMs); }
 

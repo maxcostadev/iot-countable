@@ -165,6 +165,10 @@ PortalResponse Portal::handle(const PortalRequest& request, const PortalStatus& 
     return reply(404, std::string("<p>Página não encontrada</p>") + BACK);
 }
 
+bool Portal::hasAccess(const PortalRequest& request) {
+    return sessions_.valid(sessionToken(request.cookie), request.nowMs);
+}
+
 PortalResponse Portal::api(const PortalRequest& request, const PortalStatus& status) {
     const bool get = request.method == "GET";
     const bool post = request.method == "POST";

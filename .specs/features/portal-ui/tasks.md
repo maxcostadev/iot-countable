@@ -466,10 +466,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Os dois firmwares cabem em 1310720 bytes
-- [ ] `fillStatus` só roda com acesso ativo
-- [ ] Na placa da partida, 10 min com a aba Medições aberta: nenhum reinício, e o aviso de placa sem resposta não aparece
-- [ ] Gate `build` passa, sem nenhum teste removido
+- [x] Os dois firmwares cabem em 1310720 bytes
+- [x] `fillStatus` só roda com acesso ativo
+- [ ] Na placa da partida, 10 min com a aba Medições aberta: nenhum reinício, e o aviso de placa sem resposta não aparece (bancada: pendente, orquestrador)
+- [x] Gate `build` passa, sem nenhum teste removido
 
 **Tests**: none
 **Gate**: build
