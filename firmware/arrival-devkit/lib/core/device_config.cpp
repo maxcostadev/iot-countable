@@ -84,7 +84,7 @@ ApplyResult applyParams(const Form& form, const DeviceConfig& saved, bool hasRfi
         }
     }
     if ((value = find(form, "portal_user"))) {
-        // HTTP Basic corta o usuário no primeiro ':'.
+        // sem ':' desde o login HTTP Basic, que cortava o usuário ali; a regra continua.
         if (value->find(':') != std::string::npos || !setText(*value, 1, 32, next.portalUser)) {
             return rejected("portal_user", saved);
         }

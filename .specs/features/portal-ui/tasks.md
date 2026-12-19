@@ -487,9 +487,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Cada regra testada no HTML continua testada no JSON ou no Vitest, com a correspondência escrita no commit
-- [ ] Os nomes de teste citados em `tirolesa-trips/tasks.md` continuam existindo
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Cada regra testada no HTML continua testada no JSON ou no Vitest, com a correspondência escrita no commit
+- [x] Os nomes de teste citados em `tirolesa-trips/tasks.md` continuam existindo
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
