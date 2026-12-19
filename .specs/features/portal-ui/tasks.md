@@ -302,10 +302,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] As quatro abas trocam de tela
-- [ ] `Carregando` aparece até a primeira resposta
-- [ ] O aviso segue `captures/phone-inicio-placa-fora.png`
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] As quatro abas trocam de tela
+- [x] `Carregando` aparece até a primeira resposta
+- [x] O aviso segue `captures/phone-inicio-placa-fora.png`
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
