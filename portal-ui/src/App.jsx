@@ -2,6 +2,7 @@
 import { useState } from 'preact/hooks'
 import { logout } from './api.js'
 import { Icon, Note } from './Icon.jsx'
+import { History } from './screens/History.jsx'
 import { Home } from './screens/Home.jsx'
 import { Login } from './screens/Login.jsx'
 import { Measures } from './screens/Measures.jsx'
@@ -19,7 +20,7 @@ const SCREENS = {
   inicio: Home,
   medicoes: Measures,
   configuracoes: Settings,
-  historico: () => <h1>Histórico</h1>,
+  historico: History,
 }
 
 export function App() {
