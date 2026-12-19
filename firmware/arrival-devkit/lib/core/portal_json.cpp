@@ -66,3 +66,21 @@ std::string statusJson(const PortalStatus& status, bool departure) {
     }
     return serialize(doc);
 }
+
+std::string configJson(const DeviceConfig& saved, const DeviceConfig& inUse, bool departure) {
+    JsonDocument doc;
+    doc["restartNeeded"] = restartNeeded(saved, inUse, departure);
+    JsonObject values = doc["values"].to<JsonObject>();
+    values["ssid"] = saved.ssid;
+    values["device_id"] = saved.deviceId;
+    values["network_id"] = std::to_string(saved.networkId);
+    values["trip_timeout_ms"] = std::to_string(saved.tripTimeoutMs);
+    values["group_window_ms"] = std::to_string(saved.groupWindowMs);
+    values["beam_debounce_ms"] = std::to_string(saved.beamDebounceMs);
+    if (departure) {
+        values["rfid_tx_power_dbm"] = std::to_string(saved.rfidTxPowerDbm);
+        values["rfid_window_ms"] = std::to_string(saved.rfidWindowMs);
+    }
+    values["portal_user"] = saved.portalUser;
+    return serialize(doc);
+}

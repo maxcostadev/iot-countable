@@ -157,9 +157,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Traz os valores gravados, não os em uso
-- [ ] Nenhuma senha, `API_DEVICE_KEY` ou `API_BASE_URL` aparece
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Traz os valores gravados, não os em uso
+- [x] Nenhuma senha, `API_DEVICE_KEY` ou `API_BASE_URL` aparece
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick

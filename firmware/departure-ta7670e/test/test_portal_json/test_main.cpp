@@ -165,6 +165,67 @@ void test_ui46_special_characters_survive_the_json() {
     assertText(odd, doc["tags"][0]["epc"]);
 }
 
+static DeviceConfig config() {
+    DeviceConfig c = DeviceConfig();
+    strcpy(c.ssid, "rede-do-local");
+    strcpy(c.wifiPassword, "segredo-wifi");
+    strcpy(c.deviceId, "partida-01");
+    c.networkId = 7;
+    c.tripTimeoutMs = 45000;
+    c.groupWindowMs = 3000;
+    c.beamDebounceMs = 50;
+    c.rfidTxPowerDbm = 26;
+    c.rfidWindowMs = 2000;
+    strcpy(c.portalUser, "admin");
+    strcpy(c.portalPassword, "segredo-portal");
+    strcpy(c.apPassword, "segredo-da-ap");
+    return c;
+}
+
+void test_ui22_config_shows_the_saved_values() {
+    DeviceConfig saved = config();
+    strcpy(saved.deviceId, "partida-02");
+    saved.networkId = 65535;
+    saved.tripTimeoutMs = 600000;
+    saved.groupWindowMs = 4000;
+    saved.beamDebounceMs = 80;
+    saved.rfidTxPowerDbm = 20;
+    saved.rfidWindowMs = 3500;
+    strcpy(saved.portalUser, "operador");
+    const JsonDocument doc = parse(configJson(saved, config(), true));
+    assertBool(true, doc["restartNeeded"]);
+    const JsonVariantConst values = doc["values"];
+    TEST_ASSERT_EQUAL_UINT32(9, values.size());
+    assertText("rede-do-local", values["ssid"]);
+    assertText("partida-02", values["device_id"]);
+    assertText("65535", values["network_id"]);
+    assertText("600000", values["trip_timeout_ms"]);
+    assertText("4000", values["group_window_ms"]);
+    assertText("80", values["beam_debounce_ms"]);
+    assertText("20", values["rfid_tx_power_dbm"]);
+    assertText("3500", values["rfid_window_ms"]);
+    assertText("operador", values["portal_user"]);
+    assertBool(false, parse(configJson(config(), config(), true))["restartNeeded"]);
+}
+
+void test_ui23_arrival_config_has_no_reader_values() {
+    DeviceConfig saved = config();
+    saved.rfidWindowMs = 3500;
+    const JsonDocument doc = parse(configJson(saved, config(), false));
+    assertBool(false, doc["restartNeeded"]);
+    TEST_ASSERT_EQUAL_UINT32(7, doc["values"].size());
+    TEST_ASSERT_TRUE(doc["values"]["rfid_tx_power_dbm"].isUnbound());
+    TEST_ASSERT_TRUE(doc["values"]["rfid_window_ms"].isUnbound());
+}
+
+void test_ui34_config_has_no_passwords_or_api_settings() {
+    const std::string body = configJson(config(), config(), true);
+    const char* forbidden[] = {"segredo", "password", "api_", "API_"};
+    for (const char* text : forbidden) {
+        TEST_ASSERT_TRUE_MESSAGE(body.find(text) == std::string::npos, text);
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc > 1) g_filter = argv[1];
     UNITY_BEGIN();
@@ -174,6 +235,9 @@ int main(int argc, char** argv) {
     RUN(test_ui36_absences_newest_first_with_open_flag);
     RUN(test_ui10_arrival_status_has_no_departure_fields);
     RUN(test_ui46_special_characters_survive_the_json);
+    RUN(test_ui22_config_shows_the_saved_values);
+    RUN(test_ui23_arrival_config_has_no_reader_values);
+    RUN(test_ui34_config_has_no_passwords_or_api_settings);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }
