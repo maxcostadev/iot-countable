@@ -221,9 +221,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Cada resposta vira um resultado nomeado: certo, sem acesso, campo recusado, falha ao gravar e sem resposta
-- [ ] Um request sem resposta termina em 4 s
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Cada resposta vira um resultado nomeado: certo, sem acesso, campo recusado, falha ao gravar e sem resposta
+- [x] Um request sem resposta termina em 4 s
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
