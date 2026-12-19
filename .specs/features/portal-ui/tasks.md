@@ -507,8 +507,8 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] O script falha quando `portal-ui/src` muda sem gerar a página
-- [ ] Gate `build` passa, sem nenhum teste removido
+- [x] O script falha quando `portal-ui/src` muda sem gerar a página
+- [x] Gate `build` passa, sem nenhum teste removido
 
 **Tests**: none
 **Gate**: build
