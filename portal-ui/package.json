@@ -6,6 +6,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "build": "node build.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "mock": "node mock/server.mjs"

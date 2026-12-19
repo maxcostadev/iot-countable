@@ -443,10 +443,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] O arquivo tem no máximo 40960 bytes
-- [ ] No navegador, todas as telas passam de 320 a 1280 px sem rolagem lateral nem texto cortado
-- [ ] Nenhum request sai para outro endereço
-- [ ] Gate `full` passa, sem nenhum teste removido
+- [x] O arquivo tem no máximo 40960 bytes
+- [x] No navegador, todas as telas passam de 320 a 1280 px sem rolagem lateral nem texto cortado
+- [x] Nenhum request sai para outro endereço
+- [x] Gate `full` passa, sem nenhum teste removido
 
 **Tests**: unit, e2e
 **Gate**: full
