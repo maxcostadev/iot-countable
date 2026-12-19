@@ -1,0 +1,23 @@
+{
+  "name": "portal-ui",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "mock": "node mock/server.mjs"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@testing-library/preact": "3.2.6",
+    "esbuild": "0.28.2",
+    "jsdom": "26.1.0",
+    "vitest": "3.2.7"
+  }
+}
