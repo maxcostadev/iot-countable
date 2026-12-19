@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { getConfig, saveParams, saveWifi } from '../api.js'
 import { Note } from '../Icon.jsx'
 import { PasswordInput } from '../PasswordInput.jsx'
+import { Restart } from './Restart.jsx'
 
 const REJECTED = 'Nada foi salvo. Confira o campo marcado'
 const STORE_FAILED = 'Falha ao gravar. Nada foi salvo'
@@ -38,6 +39,7 @@ export function Settings({ status, onDenied }) {
   const [values, setValues] = useState()
   const [rejected, setRejected] = useState()
   const [message, setMessage] = useState()
+  const [asking, setAsking] = useState(false)
   const loading = useRef(false)
 
   // os valores são lidos uma vez: a atualização automática não troca o que está sendo digitado
@@ -135,7 +137,10 @@ export function Settings({ status, onDenied }) {
       {/* o lugar do aviso existe mesmo vazio, como nas fotos */}
       <div>
         {restartNeeded && (
-          <Note title="Falta reiniciar">Os ajustes salvos ainda não estão em uso.</Note>
+          <Note title="Falta reiniciar"
+            action={<button type="button" onClick={() => setAsking(true)}>Reiniciar</button>}>
+            Os ajustes salvos ainda não estão em uso.
+          </Note>
         )}
       </div>
       {!values ? <p class="soft" role="status">Carregando</p> : (
@@ -157,6 +162,8 @@ export function Settings({ status, onDenied }) {
             ))}
             <button class="go">Salvar ajustes</button>
           </form>
+          <Restart asking={asking} onAsk={() => setAsking(true)} onClose={() => setAsking(false)}
+            onDenied={onDenied} notify={text => setMessage({ text })} />
         </>
       )}
       {message && <div id="toast" role="status">{message.text}</div>}
