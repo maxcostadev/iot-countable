@@ -14,6 +14,18 @@ uint32_t ageSeconds(uint32_t nowMs, uint32_t thenMs) { return (nowMs - thenMs) /
 
 }  // namespace
 
+std::string deviceJson(const std::string& device) {
+    JsonDocument doc;
+    doc["device"] = device;
+    return serialize(doc);
+}
+
+std::string fieldJson(const std::string& field) {
+    JsonDocument doc;
+    doc["field"] = field;
+    return serialize(doc);
+}
+
 std::string statusJson(const PortalStatus& status, bool departure) {
     const Measurements& m = status.measurements;
     JsonDocument doc;

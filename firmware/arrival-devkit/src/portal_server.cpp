@@ -2,6 +2,7 @@
 
 #include <WebServer.h>
 #include <WiFi.h>
+#include <esp_system.h>
 #include <mbedtls/base64.h>
 
 #include <atomic>
@@ -32,7 +33,9 @@ std::atomic<bool> g_wifiReset(false);
 
 struct PortalContext {
     explicit PortalContext(const PortalServerParams& p)
-        : params(p), portal(*p.store, p.defaults, p.departure), server(80) {}
+        : params(p),
+          portal(*p.store, p.defaults, p.departure, esp_fill_random),
+          server(80) {}
 
     PortalServerParams params;
     Portal portal;
@@ -67,6 +70,7 @@ void handleRequest(PortalContext& ctx) {
     if (server.method() == HTTP_GET) request.method = "GET";
     if (server.method() == HTTP_POST) request.method = "POST";
     request.path = server.uri().c_str();
+    request.nowMs = millis();
     readLogin(server.header("Authorization"), &request.user, &request.password);
     for (int i = 0; i < server.args(); ++i) {
         request.form[server.argName(i).c_str()] = server.arg(i).c_str();
@@ -111,6 +115,7 @@ void portalTask(void* arg) {
 
     for (;;) {
         ctx.server.handleClient();
+        ctx.portal.expireSessions(millis());
         if (ctx.boot.poll(digitalRead(ctx.params.bootPin) == LOW, millis())) {
             ctx.params.log->log("portal: config reset by BOOT");
             ctx.params.store->clear();

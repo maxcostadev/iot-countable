@@ -21,6 +21,12 @@ static int g_selected = 0;
 void setUp() {}
 void tearDown() {}
 
+static uint8_t g_seed = 0;
+
+static void fakeRandom(void* buffer, size_t length) {
+    memset(buffer, ++g_seed, length);
+}
+
 static DeviceConfig defaults() {
     DeviceConfig c = DeviceConfig();
     strcpy(c.deviceId, "partida-01");
@@ -48,7 +54,7 @@ static PortalStatus status() {
 }
 
 static PortalRequest request(const char* method, const char* path, const Form& form = Form()) {
-    return PortalRequest{method, path, "admin", "segredo-portal", form};
+    return PortalRequest{method, path, "admin", "segredo-portal", form, "", 0};
 }
 
 static bool has(const std::string& body, const char* text) {
@@ -81,7 +87,7 @@ static Form anyForm() {
 
 void test_cfg02_every_route_requires_login() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     for (const Route& route : ROUTES) {
         PortalRequest req = request(route.method, route.path, anyForm());
         req.user = "";
@@ -97,7 +103,7 @@ void test_cfg02_every_route_requires_login() {
 
 void test_cfg03_wrong_user_or_password_is_401_without_config() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     const char* wrong[][2] = {
         {"admin", "errada"},         {"outro", "segredo-portal"}, {"admin", ""},
         {"admin", "segredo-porta"},  {"Admin", "segredo-portal"},
@@ -120,7 +126,7 @@ void test_cfg03_wrong_user_or_password_is_401_without_config() {
 
 void test_login_uses_the_config_in_use_until_next_boot() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     Form form;
     form["portal_password"] = "senha-novinha";
     TEST_ASSERT_EQUAL_INT(200, portal.handle(request("POST", "/params", form), status()).status);
@@ -133,7 +139,7 @@ void test_login_uses_the_config_in_use_until_next_boot() {
 
 void test_cfg04_saving_wifi_stores_and_connects() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     Form form;
     form["ssid"] = "rede-nova";
     form["password"] = "senha-da-nova";
@@ -155,7 +161,7 @@ void test_cfg04_saving_wifi_stores_and_connects() {
 
 void test_params_save_keeps_what_was_saved_before() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     Form wifi;
     wifi["ssid"] = "rede-nova";
     portal.handle(request("POST", "/wifi", wifi), status());
@@ -176,7 +182,7 @@ void test_params_save_keeps_what_was_saved_before() {
 
 void test_rejected_save_shows_field_and_stores_nothing() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     Form form;
     form["device_id"] = "partida-02";
     form["group_window_ms"] = "1";
@@ -198,7 +204,7 @@ void test_rejected_save_shows_field_and_stores_nothing() {
 void test_store_failure_is_500_without_effect() {
     MemConfigStore store;
     store.failSave = true;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     Form form;
     form["ssid"] = "rede";
     const PortalResponse res = portal.handle(request("POST", "/wifi", form), status());
@@ -210,7 +216,7 @@ void test_store_failure_is_500_without_effect() {
 
 void test_reboot_and_unknown_routes() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     const PortalResponse res = portal.handle(request("POST", "/reboot"), status());
     TEST_ASSERT_EQUAL_INT(200, res.status);
     TEST_ASSERT_TRUE(res.effect == PortalEffect::Reboot);
@@ -225,7 +231,7 @@ void test_reboot_and_unknown_routes() {
 
 void test_cfg11_api_key_and_url_never_shown_or_accepted() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     store.save(defaults());
     Form form;
     form["api_device_key"] = "token-injetado";
@@ -252,7 +258,7 @@ void test_cfg11_api_key_and_url_never_shown_or_accepted() {
 
 void test_cfg09_status_page_shows_network_ip_events_time_and_queue() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     PortalStatus s = status();
     s.events.push_back("boot: reason=1");
     s.events.push_back("orphan arrival");
@@ -268,7 +274,7 @@ void test_cfg09_status_page_shows_network_ip_events_time_and_queue() {
 
 void test_arrival_page_has_no_time_queue_or_reader_power() {
     MemConfigStore store;
-    Portal portal(store, defaults(), false);
+    Portal portal(store, defaults(), false, fakeRandom);
     const PortalResponse res = portal.handle(request("GET", "/"), status());
     TEST_ASSERT_EQUAL_INT(200, res.status);
     assertLacks(res.body, "Hora:");
@@ -282,7 +288,7 @@ void test_user_text_is_html_escaped_and_passwords_are_never_shown() {
     strcpy(saved.ssid, "<b>\"rede\"&'");
     strcpy(saved.portalUser, "a<d>min");
     store.save(saved);
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     PortalStatus s = status();
     s.network = "<b>\"rede\"&'";
     s.events.push_back("<script>");
@@ -311,14 +317,14 @@ static PortalAbsence absence(const char* start, const char* end, const char* dur
 
 void test_cfg14_page_shows_trip_totals_by_type() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     PortalStatus s = status();
     s.tripsWithTag = 12;
     s.tripsWithoutTag = 3;
     const PortalResponse res = portal.handle(request("GET", "/"), s);
     assertHas(res.body, "Viagens com tag: 12");
     assertHas(res.body, "Viagens sem tag: 3");
-    Portal arrival(store, defaults(), false);
+    Portal arrival(store, defaults(), false, fakeRandom);
     const PortalResponse other = arrival.handle(request("GET", "/"), s);
     assertLacks(other.body, "Viagens com tag");
     assertLacks(other.body, "Viagens sem tag");
@@ -326,7 +332,7 @@ void test_cfg14_page_shows_trip_totals_by_type() {
 
 void test_hb04_page_lists_absences_newest_first() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     PortalStatus s = status();
     s.absences.push_back(absence("2026-12-18 10:00:00", "em andamento", "1 h 2 min 5 s",
                                  "API respondeu 503"));
@@ -352,9 +358,9 @@ void test_hb04_page_lists_absences_newest_first() {
 
 void test_hb06_empty_list_message_only_on_departure() {
     MemConfigStore store;
-    Portal departure(store, defaults(), true);
+    Portal departure(store, defaults(), true, fakeRandom);
     assertHas(departure.handle(request("GET", "/"), status()).body, "Nenhuma ausência registrada");
-    Portal arrival(store, defaults(), false);
+    Portal arrival(store, defaults(), false, fakeRandom);
     const std::string body = arrival.handle(request("GET", "/"), status()).body;
     assertLacks(body, "Nenhuma ausência registrada");
     assertLacks(body, "Ausências");
@@ -378,7 +384,7 @@ static Measurements fullMeasurements() {
 
 void test_cal_page_shows_measurements() {
     MemConfigStore store;
-    Portal portal(store, defaults(), true);
+    Portal portal(store, defaults(), true, fakeRandom);
     PortalStatus s = status();
     s.measurements = fullMeasurements();
     const std::string body = portal.handle(request("GET", "/"), s).body;
@@ -397,14 +403,14 @@ void test_cal_page_shows_measurements() {
 
 void test_cal06_missing_measurements_and_arrival_page() {
     MemConfigStore store;
-    Portal departure(store, defaults(), true);
+    Portal departure(store, defaults(), true, fakeRandom);
     const std::string empty = departure.handle(request("GET", "/"), status()).body;
     assertHas(empty, "Última viagem: sem medição");
     assertHas(empty, "Cortes do feixe: sem medição");
     assertHas(empty, "Tags lidas: sem medição");
     assertHas(empty, "Sinal LoRa: sem medição");
 
-    Portal arrival(store, defaults(), false);
+    Portal arrival(store, defaults(), false, fakeRandom);
     PortalStatus s = status();
     s.measurements = fullMeasurements();
     const std::string body = arrival.handle(request("GET", "/"), s).body;
@@ -425,11 +431,266 @@ void test_cfg15_tag_window_field_only_on_departure() {
     DeviceConfig saved = defaults();
     saved.rfidWindowMs = 3500;
     store.save(saved);
-    Portal departure(store, defaults(), true);
+    Portal departure(store, defaults(), true, fakeRandom);
     const std::string body = departure.handle(request("GET", "/"), status()).body;
     assertHas(body, "name=\"rfid_window_ms\" value=\"3500\"");
-    Portal arrival(store, defaults(), false);
+    Portal arrival(store, defaults(), false, fakeRandom);
     assertLacks(arrival.handle(request("GET", "/"), status()).body, "rfid_window_ms");
+}
+
+static PortalRequest apiRequest(const char* method, const char* path, const std::string& cookie,
+                                const Form& form = Form(), uint32_t nowMs = 0) {
+    return PortalRequest{method, path, "", "", form, cookie, nowMs};
+}
+
+static Form credentials(const char* user, const char* password) {
+    Form form;
+    form["user"] = user;
+    form["password"] = password;
+    return form;
+}
+
+// Faz o login e devolve o cabeçalho Cookie que o navegador mandaria.
+static std::string login(Portal& portal, uint32_t nowMs = 0) {
+    const PortalResponse res = portal.handle(
+        apiRequest("POST", "/api/login", "", credentials("admin", "segredo-portal"), nowMs),
+        status());
+    TEST_ASSERT_EQUAL_INT(200, res.status);
+    return res.cookie.substr(0, res.cookie.find(';'));
+}
+
+static const Route API_PROTECTED[] = {
+    {"GET", "/api/status"},   {"GET", "/api/config"},  {"POST", "/api/logout"},
+    {"POST", "/api/wifi"},    {"POST", "/api/params"}, {"POST", "/api/reboot"},
+};
+
+void test_ui02_login_opens_a_session() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    g_seed = 0xaa;
+    const PortalResponse res = portal.handle(
+        apiRequest("POST", "/api/login", "", credentials("admin", "segredo-portal")), status());
+    TEST_ASSERT_EQUAL_INT(200, res.status);
+    TEST_ASSERT_EQUAL_STRING(
+        "session=abababababababababababababababab; Path=/; HttpOnly; SameSite=Strict",
+        res.cookie.c_str());
+    const std::string cookie = "tema=escuro; session=abababababababababababababababab; x=1";
+    TEST_ASSERT_EQUAL_INT(
+        200, portal.handle(apiRequest("GET", "/api/status", cookie), status()).status);
+    TEST_ASSERT_EQUAL_INT(
+        200, portal.handle(apiRequest("GET", "/api/config", cookie), status()).status);
+    // um cookie de outro nome não vale
+    TEST_ASSERT_EQUAL_INT(
+        401, portal
+                 .handle(apiRequest("GET", "/api/status",
+                                    "xsession=abababababababababababababababab"),
+                         status())
+                 .status);
+}
+
+void test_ui03_wrong_login_is_401_without_session() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const char* wrong[][2] = {
+        {"admin", "errada"},         {"outro", "segredo-portal"}, {"admin", ""},
+        {"admin", "segredo-porta"},  {"Admin", "segredo-portal"}, {"", ""},
+    };
+    for (const auto& pair : wrong) {
+        const PortalResponse res = portal.handle(
+            apiRequest("POST", "/api/login", "", credentials(pair[0], pair[1])), status());
+        TEST_ASSERT_EQUAL_INT(401, res.status);
+        TEST_ASSERT_EQUAL_STRING("{\"device\":\"partida-01\"}", res.body.c_str());
+        TEST_ASSERT_EQUAL_STRING("", res.cookie.c_str());
+    }
+    TEST_ASSERT_EQUAL_INT(
+        401, portal.handle(apiRequest("POST", "/api/login", ""), status()).status);
+    // um login errado não derruba o acesso aberto
+    const std::string cookie = login(portal);
+    portal.handle(apiRequest("POST", "/api/login", "", credentials("admin", "errada")), status());
+    TEST_ASSERT_EQUAL_INT(
+        200, portal.handle(apiRequest("GET", "/api/status", cookie), status()).status);
+}
+
+void test_ui04_api_without_session_returns_only_the_device_name() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string cookies[] = {"", "session=", "session=00000000000000000000000000000000"};
+    for (const std::string& cookie : cookies) {
+        for (const Route& route : API_PROTECTED) {
+            const PortalResponse res =
+                portal.handle(apiRequest(route.method, route.path, cookie, anyForm()), status());
+            TEST_ASSERT_EQUAL_INT_MESSAGE(401, res.status, route.path);
+            TEST_ASSERT_EQUAL_STRING("{\"device\":\"partida-01\"}", res.body.c_str());
+            TEST_ASSERT_TRUE(res.effect == PortalEffect::None);
+        }
+    }
+    TEST_ASSERT_FALSE(store.present);
+}
+
+void test_ui05_logout_ends_only_that_session() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string old = login(portal);
+    const std::string current = login(portal);
+    // Sair com um acesso que já acabou não encerra o atual
+    TEST_ASSERT_EQUAL_INT(401,
+                          portal.handle(apiRequest("POST", "/api/logout", old), status()).status);
+    TEST_ASSERT_EQUAL_INT(
+        200, portal.handle(apiRequest("GET", "/api/status", current), status()).status);
+    TEST_ASSERT_EQUAL_INT(
+        200, portal.handle(apiRequest("POST", "/api/logout", current), status()).status);
+    TEST_ASSERT_EQUAL_INT(
+        401, portal.handle(apiRequest("GET", "/api/status", current), status()).status);
+}
+
+void test_ui06_requests_renew_the_session_and_idle_ends_it() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string cookie = login(portal, 100);
+    const auto at = [&](uint32_t nowMs) {
+        return portal.handle(apiRequest("GET", "/api/status", cookie, Form(), nowMs), status())
+            .status;
+    };
+    TEST_ASSERT_EQUAL_INT(200, at(100 + 1799999));
+    TEST_ASSERT_EQUAL_INT(200, at(100 + 1799999 + 1799999));
+    TEST_ASSERT_EQUAL_INT(401, at(100 + 1799999 + 1799999 + 1800000));
+
+    const std::string other = login(portal, 100);
+    portal.expireSessions(100 + 1800000);
+    TEST_ASSERT_EQUAL_INT(
+        401,
+        portal.handle(apiRequest("GET", "/api/status", other, Form(), 101), status()).status);
+}
+
+void test_ui24_rejected_field_is_named_and_nothing_is_saved() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string cookie = login(portal);
+    Form form;
+    form["device_id"] = "partida-02";
+    form["group_window_ms"] = "1";
+    PortalResponse res =
+        portal.handle(apiRequest("POST", "/api/params", cookie, form), status());
+    TEST_ASSERT_EQUAL_INT(400, res.status);
+    TEST_ASSERT_EQUAL_STRING("{\"field\":\"group_window_ms\"}", res.body.c_str());
+
+    Form wifi;
+    wifi["ssid"] = "rede";
+    wifi["password"] = "curta";
+    res = portal.handle(apiRequest("POST", "/api/wifi", cookie, wifi), status());
+    TEST_ASSERT_EQUAL_INT(400, res.status);
+    TEST_ASSERT_EQUAL_STRING("{\"field\":\"password\"}", res.body.c_str());
+    TEST_ASSERT_TRUE(res.effect == PortalEffect::None);
+    TEST_ASSERT_FALSE(store.present);
+}
+
+void test_ui25_store_failure_is_500() {
+    MemConfigStore store;
+    store.failSave = true;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string cookie = login(portal);
+    Form form;
+    form["ssid"] = "rede";
+    form["beam_debounce_ms"] = "80";
+    const char* paths[] = {"/api/wifi", "/api/params"};
+    for (const char* path : paths) {
+        const PortalResponse res =
+            portal.handle(apiRequest("POST", path, cookie, form), status());
+        TEST_ASSERT_EQUAL_INT_MESSAGE(500, res.status, path);
+        TEST_ASSERT_TRUE(res.effect == PortalEffect::None);
+    }
+}
+
+void test_api_saves_and_reports_the_restart() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const std::string cookie = login(portal);
+    Form wifi;
+    wifi["ssid"] = "rede-nova";
+    wifi["password"] = "senha-da-nova";
+    const PortalResponse connected =
+        portal.handle(apiRequest("POST", "/api/wifi", cookie, wifi), status());
+    TEST_ASSERT_EQUAL_INT(200, connected.status);
+    TEST_ASSERT_TRUE(connected.effect == PortalEffect::ConnectWifi);
+    TEST_ASSERT_EQUAL_STRING("rede-nova", connected.ssid.c_str());
+    TEST_ASSERT_EQUAL_STRING("senha-da-nova", connected.wifiPassword.c_str());
+    TEST_ASSERT_EQUAL_STRING("rede-nova", store.stored.ssid);
+    assertHas(portal.handle(apiRequest("GET", "/api/status", cookie), status()).body,
+              "\"restartNeeded\":false");
+
+    Form params;
+    params["beam_debounce_ms"] = "80";
+    const PortalResponse saved =
+        portal.handle(apiRequest("POST", "/api/params", cookie, params), status());
+    TEST_ASSERT_EQUAL_INT(200, saved.status);
+    TEST_ASSERT_TRUE(saved.effect == PortalEffect::None);
+    TEST_ASSERT_EQUAL_UINT32(80, store.stored.beamDebounceMs);
+    TEST_ASSERT_EQUAL_STRING("rede-nova", store.stored.ssid);
+    assertHas(portal.handle(apiRequest("GET", "/api/status", cookie), status()).body,
+              "\"restartNeeded\":true");
+    const std::string config =
+        portal.handle(apiRequest("GET", "/api/config", cookie), status()).body;
+    assertHas(config, "\"restartNeeded\":true");
+    assertHas(config, "\"beam_debounce_ms\":\"80\"");
+}
+
+void test_ui29_reboot_route_restarts() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    TEST_ASSERT_TRUE(portal.handle(apiRequest("POST", "/api/reboot", ""), status()).effect ==
+                     PortalEffect::None);
+    const std::string cookie = login(portal);
+    const PortalResponse res =
+        portal.handle(apiRequest("POST", "/api/reboot", cookie), status());
+    TEST_ASSERT_EQUAL_INT(200, res.status);
+    TEST_ASSERT_TRUE(res.effect == PortalEffect::Reboot);
+}
+
+void test_unknown_api_routes_are_404() {
+    MemConfigStore store;
+    Portal portal(store, defaults(), true, fakeRandom);
+    const Route unknown[] = {{"GET", "/api/naoexiste"}, {"GET", "/api/login"},
+                             {"GET", "/api/reboot"},    {"POST", "/api/status"}};
+    const std::string cookie = login(portal);
+    const std::string cookies[] = {"", cookie};
+    for (const std::string& c : cookies) {
+        for (const Route& route : unknown) {
+            const PortalResponse res =
+                portal.handle(apiRequest(route.method, route.path, c), status());
+            TEST_ASSERT_EQUAL_INT_MESSAGE(404, res.status, route.path);
+            TEST_ASSERT_TRUE(res.effect == PortalEffect::None);
+        }
+    }
+}
+
+void test_ui34_no_answer_has_passwords_or_api_settings() {
+    MemConfigStore store;
+    store.save(defaults());
+    Portal portal(store, defaults(), true, fakeRandom);
+    PortalStatus s = status();
+    s.measurements = fullMeasurements();
+    const std::string cookie = login(portal);
+    Form form;
+    form["ssid"] = "rede-nova";
+    form["password"] = "segredo-novo";
+    form["portal_password"] = "segredo-novo";
+    form["ap_password"] = "segredo-novo";
+    form["api_device_key"] = "segredo-token";
+    form["api_base_url"] = "https://segredo.invalid";
+    const Route routes[] = {
+        {"POST", "/api/wifi"},   {"POST", "/api/params"}, {"GET", "/api/status"},
+        {"GET", "/api/config"},  {"GET", "/api/nada"},    {"POST", "/api/reboot"},
+        {"POST", "/api/logout"}, {"GET", "/api/status"},
+    };
+    const char* forbidden[] = {"segredo", "api_", "API_"};
+    for (const Route& route : routes) {
+        const PortalResponse res =
+            portal.handle(apiRequest(route.method, route.path, cookie, form), s);
+        for (const char* text : forbidden) {
+            assertLacks(res.body, text);
+            assertLacks(res.cookie, text);
+        }
+    }
 }
 
 int main(int argc, char** argv) {
@@ -453,6 +714,17 @@ int main(int argc, char** argv) {
     RUN(test_cal_page_shows_measurements);
     RUN(test_cal06_missing_measurements_and_arrival_page);
     RUN(test_cfg15_tag_window_field_only_on_departure);
+    RUN(test_ui02_login_opens_a_session);
+    RUN(test_ui03_wrong_login_is_401_without_session);
+    RUN(test_ui04_api_without_session_returns_only_the_device_name);
+    RUN(test_ui05_logout_ends_only_that_session);
+    RUN(test_ui06_requests_renew_the_session_and_idle_ends_it);
+    RUN(test_ui24_rejected_field_is_named_and_nothing_is_saved);
+    RUN(test_ui25_store_failure_is_500);
+    RUN(test_api_saves_and_reports_the_restart);
+    RUN(test_ui29_reboot_route_restarts);
+    RUN(test_unknown_api_routes_are_404);
+    RUN(test_ui34_no_answer_has_passwords_or_api_settings);
     const int failures = UNITY_END();
     return g_selected == 0 ? 1 : failures;
 }

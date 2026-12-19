@@ -5,6 +5,10 @@
 
 #include "portal.h"
 
+// Corpos de erro: só o nome da placa (401) e o campo recusado (400).
+std::string deviceJson(const std::string& device);
+std::string fieldJson(const std::string& field);
+
 // Dados das abas Início, Medições e Histórico. A chegada não recebe os campos da partida.
 std::string statusJson(const PortalStatus& status, bool departure);
 

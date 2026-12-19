@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 
+#include "portal_json.h"
+
 namespace {
 
 std::string escapeHtml(const std::string& text) {
@@ -34,7 +36,7 @@ std::string page(const std::string& content) {
 
 PortalResponse reply(int status, const std::string& content,
                      PortalEffect effect = PortalEffect::None) {
-    return PortalResponse{status, page(content), effect, "", ""};
+    return PortalResponse{status, page(content), effect, "", "", ""};
 }
 
 std::string input(const char* label, const char* name, const std::string& value) {
@@ -107,9 +109,34 @@ std::string measurementsSection(const Measurements& m, bool departure) {
 
 const char* const BACK = "<p><a href=\"/\">Voltar</a></p>";
 
+PortalResponse json(int status, const std::string& body = "{}") {
+    return PortalResponse{status, body, PortalEffect::None, "", "", ""};
+}
+
+// Valor de `session` no cabeçalho Cookie; vazio quando não há.
+std::string sessionToken(const std::string& cookie) {
+    static const std::string NAME = "session=";
+    size_t start = 0;
+    while ((start = cookie.find_first_not_of(' ', start)) != std::string::npos) {
+        size_t end = cookie.find(';', start);
+        if (end == std::string::npos) end = cookie.size();
+        if (cookie.compare(start, NAME.size(), NAME) == 0) {
+            return cookie.substr(start + NAME.size(), end - start - NAME.size());
+        }
+        start = end + 1;
+    }
+    return "";
+}
+
+std::string field(const Form& form, const char* name) {
+    const Form::const_iterator it = form.find(name);
+    return it == form.end() ? "" : it->second;
+}
+
 }  // namespace
 
 PortalResponse Portal::handle(const PortalRequest& request, const PortalStatus& status) {
+    if (request.path.compare(0, 5, "/api/") == 0) return api(request, status);
     if (request.user != status.config.portalUser ||
         request.password != status.config.portalPassword) {
         return reply(401, "<p>Login necessário</p>");
@@ -117,7 +144,7 @@ PortalResponse Portal::handle(const PortalRequest& request, const PortalStatus& 
     const bool get = request.method == "GET";
     const bool post = request.method == "POST";
     if (get && request.path == "/") {
-        return PortalResponse{200, statusPage(status), PortalEffect::None, "", ""};
+        return PortalResponse{200, statusPage(status), PortalEffect::None, "", "", ""};
     }
     if (post && request.path == "/wifi") {
         const ApplyResult result = applyWifi(request.form, loadConfig(store_, defaults_));
@@ -136,6 +163,64 @@ PortalResponse Portal::handle(const PortalRequest& request, const PortalStatus& 
         return reply(200, "<p>Reiniciando...</p>", PortalEffect::Reboot);
     }
     return reply(404, std::string("<p>Página não encontrada</p>") + BACK);
+}
+
+PortalResponse Portal::api(const PortalRequest& request, const PortalStatus& status) {
+    const bool get = request.method == "GET";
+    const bool post = request.method == "POST";
+    const std::string& path = request.path;
+
+    if (post && path == "/api/login") {
+        if (field(request.form, "user") != status.config.portalUser ||
+            field(request.form, "password") != status.config.portalPassword) {
+            return json(401, deviceJson(status.config.deviceId));
+        }
+        PortalResponse response = json(200);
+        response.cookie = "session=" + sessions_.open(request.nowMs) +
+                          "; Path=/; HttpOnly; SameSite=Strict";
+        return response;
+    }
+
+    const bool known = (get && (path == "/api/status" || path == "/api/config")) ||
+                       (post && (path == "/api/logout" || path == "/api/wifi" ||
+                                 path == "/api/params" || path == "/api/reboot"));
+    if (!known) return json(404);
+
+    const std::string token = sessionToken(request.cookie);
+    if (!sessions_.valid(token, request.nowMs)) {
+        return json(401, deviceJson(status.config.deviceId));
+    }
+
+    if (path == "/api/logout") {
+        sessions_.close(token);
+        return json(200);
+    }
+    if (path == "/api/reboot") {
+        PortalResponse response = json(200);
+        response.effect = PortalEffect::Reboot;
+        return response;
+    }
+
+    const DeviceConfig saved = loadConfig(store_, defaults_);
+    if (path == "/api/status") {
+        PortalStatus current = status;
+        current.restartNeeded = restartNeeded(saved, status.config, departure_);
+        return json(200, statusJson(current, departure_));
+    }
+    if (path == "/api/config") return json(200, configJson(saved, status.config, departure_));
+
+    const bool wifi = path == "/api/wifi";
+    const ApplyResult result =
+        wifi ? applyWifi(request.form, saved) : applyParams(request.form, saved, departure_);
+    if (!result.ok) return json(400, fieldJson(result.field));
+    if (!store_.save(result.next)) return json(500);
+    PortalResponse response = json(200);
+    if (wifi) {
+        response.effect = PortalEffect::ConnectWifi;
+        response.ssid = result.next.ssid;
+        response.wifiPassword = result.next.wifiPassword;
+    }
+    return response;
 }
 
 PortalResponse Portal::save(const ApplyResult& result) {

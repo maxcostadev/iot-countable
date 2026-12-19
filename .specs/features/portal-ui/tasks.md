@@ -179,10 +179,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Toda rota da tabela do design responde com e sem acesso
-- [ ] O 401 traz só o nome da placa
-- [ ] As páginas atuais e os testes delas continuam passando
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Toda rota da tabela do design responde com e sem acesso
+- [x] O 401 traz só o nome da placa
+- [x] As páginas atuais e os testes delas continuam passando
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
