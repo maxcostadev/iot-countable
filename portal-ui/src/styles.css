@@ -48,6 +48,7 @@ nav button[aria-current]{color:var(--main);background:var(--tint);font-weight:65
 .rows li:first-child{border-top:0;padding-top:0}.rows li:last-child{padding-bottom:0}
 .rows .epc{font:15px/1.4 ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
 .cut{display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.cuts{gap:10px}.cuts li.cut{display:grid;gap:10px;align-items:center;border:0;padding:0}
 .cut i{display:block;height:14px;border-radius:7px;background:var(--main);min-width:6px}
 .cut.no i{background:none;border:2px solid var(--soft)}
 .cut b{font-weight:500;text-align:right;font-size:14px}

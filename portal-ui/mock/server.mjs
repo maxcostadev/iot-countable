@@ -60,6 +60,7 @@ function status(board) {
     ip: offline ? '192.168.4.1' : arrival ? '192.168.0.43' : '192.168.0.42',
     apName: `${device}-setup`,
     restartNeeded: restartNeeded(board),
+    debounceMs: Number(board.inUse.beam_debounce_ms),
     cuts: [[412, true], [38, false], [365, true], [527, true], [21, false]]
       .map(([ms, counted]) => ({ ms, counted })),
     signal: { dbm: -87, ageS: 8 },

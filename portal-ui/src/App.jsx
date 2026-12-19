@@ -4,6 +4,7 @@ import { logout } from './api.js'
 import { Icon, Note } from './Icon.jsx'
 import { Home } from './screens/Home.jsx'
 import { Login } from './screens/Login.jsx'
+import { Measures } from './screens/Measures.jsx'
 import { useStatus } from './useStatus.js'
 
 const TABS = [
@@ -15,7 +16,7 @@ const TABS = [
 
 const SCREENS = {
   inicio: Home,
-  medicoes: () => <h1>Medições</h1>,
+  medicoes: Measures,
   configuracoes: () => <h1>Configurações</h1>,
   historico: () => <h1>Histórico</h1>,
 }

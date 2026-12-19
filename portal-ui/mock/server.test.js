@@ -41,7 +41,7 @@ const PROTECTED = [
   ['GET', '/api/status'], ['GET', '/api/config'], ['POST', '/api/logout'],
   ['POST', '/api/wifi'], ['POST', '/api/params'], ['POST', '/api/reboot'],
 ]
-const SHARED = ['apName', 'cuts', 'departure', 'device', 'events', 'ip', 'network',
+const SHARED = ['apName', 'cuts', 'debounceMs', 'departure', 'device', 'events', 'ip', 'network',
   'restartNeeded', 'signal']
 const DEPARTURE = ['absences', 'lastTripMs', 'queue', 'reader', 'tagged', 'tags', 'time', 'untagged']
 

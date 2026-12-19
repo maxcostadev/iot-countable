@@ -35,6 +35,7 @@ std::string statusJson(const PortalStatus& status, bool departure) {
     doc["ip"] = status.ip;
     doc["apName"] = std::string(status.config.deviceId) + "-setup";
     doc["restartNeeded"] = status.restartNeeded;
+    doc["debounceMs"] = status.config.beamDebounceMs;  // o que o feixe usa agora
 
     JsonArray cuts = doc["cuts"].to<JsonArray>();
     for (const MeasuredCut& c : m.cuts) {
