@@ -18,6 +18,7 @@ let status
 let values
 let saving // a resposta dos salvamentos
 let sent
+let configReads
 
 const answer = (code, body) => new Response(JSON.stringify(body), { status: code })
 
@@ -27,9 +28,13 @@ beforeEach(() => {
   values = VALUES
   saving = () => answer(200, {})
   sent = []
+  configReads = 0
   vi.stubGlobal('fetch', async (path, { method, body }) => {
     if (path === '/api/status') return answer(200, status)
-    if (path === '/api/config') return answer(200, { restartNeeded: false, values })
+    if (path === '/api/config') {
+      configReads++
+      return answer(200, { restartNeeded: false, values })
+    }
     sent.push([`${method} ${path}`, Object.fromEntries(body ?? [])])
     return saving()
   })
@@ -163,8 +168,13 @@ describe('Settings', () => {
     type('Nome da rede', 'Meio-dig')
     values = { ...VALUES, ssid: 'Trocada' }
     status = { ...STATUS, network: 'Trocada', restartNeeded: true }
-    await wait(6000)
-    expect(input('Nome da rede').value).toBe('Meio-dig')
+    // busca a busca: cada act aplica os efeitos antes da próxima
+    for (let poll = 0; poll < 3; poll++) {
+      await wait(2000)
+      await wait(0)
+      expect(input('Nome da rede').value).toBe('Meio-dig')
+    }
+    expect(configReads).toBe(1)
   })
 
   it('ui33 Mostrar reveals the typed password', async () => {
