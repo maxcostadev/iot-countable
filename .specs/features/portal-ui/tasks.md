@@ -94,10 +94,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Um login novo encerra o acesso anterior
-- [ ] 1799999 ms sem request mantém o acesso; 1800000 ms encerra, inclusive na volta do contador de `millis()`
-- [ ] `scripts/check-shared-copies.sh` compara o módulo
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Um login novo encerra o acesso anterior
+- [x] 1799999 ms sem request mantém o acesso; 1800000 ms encerra, inclusive na volta do contador de `millis()`
+- [x] `scripts/check-shared-copies.sh` compara o módulo
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
@@ -708,7 +708,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** none
+**Dispatched:** B1 (T1–T7), HEAD 690522f
 
 ---
 
