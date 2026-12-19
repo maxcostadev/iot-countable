@@ -200,10 +200,10 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] `npm ci` instala com versões fixadas
-- [ ] A placa simulada responde o contrato do design, nos estados: sem internet, fora do ar, erro ao gravar e chegada
-- [ ] Um teste confere as respostas da simulação contra o contrato
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] `npm ci` instala com versões fixadas
+- [x] A placa simulada responde o contrato do design, nos estados: sem internet, fora do ar, erro ao gravar e chegada
+- [x] Um teste confere as respostas da simulação contra o contrato
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
