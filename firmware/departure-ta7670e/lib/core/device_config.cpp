@@ -109,3 +109,17 @@ ApplyResult applyWifi(const Form& form, const DeviceConfig& saved) {
     }
     return ApplyResult{true, "", next};
 }
+
+bool restartNeeded(const DeviceConfig& saved, const DeviceConfig& inUse, bool hasRfid) {
+    if (hasRfid && (saved.rfidTxPowerDbm != inUse.rfidTxPowerDbm ||
+                    saved.rfidWindowMs != inUse.rfidWindowMs)) {
+        return true;
+    }
+    return strcmp(saved.deviceId, inUse.deviceId) != 0 || saved.networkId != inUse.networkId ||
+           saved.tripTimeoutMs != inUse.tripTimeoutMs ||
+           saved.groupWindowMs != inUse.groupWindowMs ||
+           saved.beamDebounceMs != inUse.beamDebounceMs ||
+           strcmp(saved.portalUser, inUse.portalUser) != 0 ||
+           strcmp(saved.portalPassword, inUse.portalPassword) != 0 ||
+           strcmp(saved.apPassword, inUse.apPassword) != 0;
+}
