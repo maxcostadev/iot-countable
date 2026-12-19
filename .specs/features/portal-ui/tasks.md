@@ -404,9 +404,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Segue `captures/phone-reiniciar.png`
-- [ ] Depois de confirmar, a tela de login aparece quando a placa volta a responder
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Segue `captures/phone-reiniciar.png`
+- [x] Depois de confirmar, a tela de login aparece quando a placa volta a responder
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
