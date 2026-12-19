@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 1,
   use: { baseURL: `http://127.0.0.1:${PORT}`, ...devices['Desktop Chrome'] },
   webServer: {
-    command: `node mock/server.mjs --port ${PORT}`,
+    // só em dist/: os testes não podem atualizar a página embutida nas placas
+    command: `node build.mjs --dist-only && node mock/server.mjs --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,
   },
