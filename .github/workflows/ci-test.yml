@@ -53,6 +53,37 @@ jobs:
         name: firmware-${{ matrix.board }}
         path: ${{ matrix.project }}/.pio/build/${{ matrix.board }}/firmware.bin
 
+  portal-ui:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '22'
+        cache: npm
+        cache-dependency-path: portal-ui/package-lock.json
+
+    - name: Install dependencies
+      run: npm ci
+      working-directory: portal-ui
+
+    - name: Run interface tests
+      run: npx vitest run
+      working-directory: portal-ui
+
+    - name: Run browser tests
+      run: |
+        npx playwright install --with-deps chromium
+        npx playwright test
+      working-directory: portal-ui
+
+    - name: Check the embedded page matches the source
+      run: bash scripts/check-portal-page.sh
+
   shared-copies:
     runs-on: ubuntu-latest
 
