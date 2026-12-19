@@ -5,6 +5,7 @@ import { Icon, Note } from './Icon.jsx'
 import { Home } from './screens/Home.jsx'
 import { Login } from './screens/Login.jsx'
 import { Measures } from './screens/Measures.jsx'
+import { Settings } from './screens/Settings.jsx'
 import { useStatus } from './useStatus.js'
 
 const TABS = [
@@ -17,7 +18,7 @@ const TABS = [
 const SCREENS = {
   inicio: Home,
   medicoes: Measures,
-  configuracoes: () => <h1>Configurações</h1>,
+  configuracoes: Settings,
   historico: () => <h1>Histórico</h1>,
 }
 
@@ -25,10 +26,12 @@ export function App() {
   const [out, setOut] = useState(false)
   const [device, setDevice] = useState('')
   const [tab, setTab] = useState('inicio')
-  const { data, stale } = useStatus(!out, name => {
+  // qualquer 401, da busca ou de um salvamento, volta ao login
+  const denied = name => {
     setDevice(name)
     setOut(true)
-  })
+  }
+  const { data, stale } = useStatus(!out, denied)
 
   if (out) {
     return <Login device={device} onLogin={() => { setTab('inicio'); setOut(false) }} />
@@ -73,7 +76,7 @@ export function App() {
             Os dados abaixo são de antes. Tentando de novo.
           </Note>
         )}
-        {data ? <Screen status={data} /> : <p class="soft" role="status">Carregando</p>}
+        {data ? <Screen status={data} onDenied={denied} /> : <p class="soft" role="status">Carregando</p>}
       </main>
     </div>
   )

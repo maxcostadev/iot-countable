@@ -384,9 +384,9 @@ T19 → T20 → T21 → T22
 
 **Done when**:
 
-- [ ] Segue `captures/phone-configuracoes.png`, `captures/desktop-configuracoes.png` e `captures/phone-configuracoes-erro.png`
-- [ ] A atualização automática não altera um campo em edição
-- [ ] Gate `quick` passa, sem nenhum teste removido
+- [x] Segue `captures/phone-configuracoes.png`, `captures/desktop-configuracoes.png` e `captures/phone-configuracoes-erro.png`
+- [x] A atualização automática não altera um campo em edição
+- [x] Gate `quick` passa, sem nenhum teste removido
 
 **Tests**: unit
 **Gate**: quick
@@ -708,7 +708,7 @@ Proof: `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_
 ## Handoff
 
 **Settled mid-build:** none
-**Dispatched:** B1 (T1–T7), HEAD 690522f, returned; B2 (T8–T14), HEAD 114e6d3
+**Dispatched:** B1 (T1–T7), HEAD 690522f, returned; B2 (T8–T14), HEAD 114e6d3, returned; B3 (T15–T22), HEAD 40fe6f5
 
 ---
 
