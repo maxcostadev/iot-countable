@@ -1,8 +1,8 @@
 # tirolesa-trips proofs
 
-**HEAD**: e23c8be
-**Tree**: dirty - firmware/arrival-devkit/test/test_beam_filter/test_main.cpp, firmware/departure-ta7670e/test/test_beam_filter/test_main.cpp, firmware/departure-ta7670e/test/test_tag_window/test_main.cpp
-**Result**: 97 pass, 15 fail; mutations 2 killed, 1 not
+**HEAD**: 2a3141b
+**Tree**: clean
+**Result**: 99 pass, 16 fail; mutations 2 killed, 1 not
 
 | Check | Proof | Ran | Passed | Result |
 | --- | --- | --- | --- | --- |
@@ -112,6 +112,9 @@
 | C101 | `pio test -d firmware/departure-ta7670e -e native -f test_device_config -a test_cfg15_tag_window_range_only_on_` | count unknown | - | pass |
 | C102 | `pio test -d firmware/departure-ta7670e -e native -f test_portal -a test_cfg15_tag_window_field_only_on_departu` | count unknown | - | pass |
 | C103 | `walk - fazer uma viagem simulada com uma tag na antena e recarregar as duas páginas: duração, cortes, tag, lei` | - | - | **no Walked line** |
+| C107 | `pio test -d firmware/departure-ta7670e -e native -f test_r200_codec -a test_rfid11_channel_list_stays_out_of_9` | count unknown | - | pass |
+| C108 | `pio test -d firmware/departure-ta7670e -e native -f test_reader_watchdog -a test_rfid11_channels_are_set_befor` | count unknown | - | pass |
+| C109 | `walk - ligar a partida pelo interruptor com uma tag na antena: o log mostra rfid: channels set, não mostra rfi` | - | - | **no Walked line** |
 | Build | `pio run -d firmware/departure-ta7670e -e t-a7670e` | - | - | pass |
 | Build | `pio run -d firmware/arrival-devkit -e esp32dev` | - | - | pass |
 | Build | `pio test -d firmware/departure-ta7670e -e native` | - | - | pass |
