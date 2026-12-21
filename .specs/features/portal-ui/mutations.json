@@ -1,0 +1,14 @@
+[
+  {"file": "portal-ui/src/App.jsx",
+   "old": "setTab('inicio'); setOut(false)", "new": "setOut(false)",
+   "proof": "cd portal-ui && npx vitest run",
+   "label": "UI-02: login no longer goes back to Inicio (keeps the previous tab)"},
+  {"file": "firmware/departure-ta7670e/lib/core/portal.cpp",
+   "old": "restartNeeded(saved, status.config, departure_);", "new": "restartNeeded(saved, status.config, false);",
+   "proof": "pio test -d firmware/departure-ta7670e -e native -f test_portal",
+   "label": "UI-27: /api/status ignores the reader settings in the restart notice"},
+  {"file": "portal-ui/src/screens/Settings.jsx",
+   "old": "if (values || loading.current) return", "new": "if (loading.current) return",
+   "proof": "cd portal-ui && npx vitest run src/screens/Settings.test.jsx -t \"ui32 polling keeps what is being typed\"",
+   "label": "UI-32: settings are re-read on every poll"}
+]

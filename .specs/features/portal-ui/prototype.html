@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portal da tirolesa</title>
+<meta name="claude:search" content="Protótipo navegável do portal de configuração de uma tirolesa, com dados de exemplo. Tem login, início com ilustração do cabo, medições, configurações e histórico, nas versões partida e chegada. Visual claro ou escuro em verde, céu e laranja; também descrito como painel de dispositivo IoT ou página de roteador.">
+<style>
+:root{color-scheme:light;--bg:#f3f6f0;--card:#fff;--ink:#12231c;--soft:#51645a;--line:#dbe3da;--main:#12513d;--on:#fff;--tint:#e1eee6;--hot:#b94608;--hotbg:#ffeadb;--bad:#b3261e;--sky:#bfe4ee;--sky2:#eaf6f3;--far:#8fbfae;--mid:#4f967c;--near:#12513d;--sun:#ffd27a;--cable:#12231c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1713;--card:#15231d;--ink:#ecf4ee;--soft:#a3b8ac;--line:#283a31;--main:#83d6b1;--on:#08231a;--tint:#1d362c;--hot:#ffab73;--hotbg:#3a2416;--bad:#ff9d94;--sky:#12303c;--sky2:#1c4650;--far:#255748;--mid:#1b4437;--near:#0a2a20;--sun:#f3e6c0;--cable:#dfeee6}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1713;--card:#15231d;--ink:#ecf4ee;--soft:#a3b8ac;--line:#283a31;--main:#83d6b1;--on:#08231a;--tint:#1d362c;--hot:#ffab73;--hotbg:#3a2416;--bad:#ff9d94;--sky:#12303c;--sky2:#1c4650;--far:#255748;--mid:#1b4437;--near:#0a2a20;--sun:#f3e6c0;--cable:#dfeee6}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,p,ul,dl,dd{margin:0}ul{padding:0;list-style:none}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em}
+h2{font-size:18px;line-height:1.3}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:none;padding:0 16px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+small,.soft{color:var(--soft);font-size:14px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* faixa do protótipo: não existe na placa */
+#demo{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;padding:6px 16px;background:var(--ink);color:var(--bg);font-size:14px}
+#demo button{min-height:36px;padding:0 12px;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+/* estrutura */
+#top{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 16px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650}
+.brand svg{color:var(--main)}
+#out{display:flex;align-items:center;gap:8px;color:var(--soft)}
+main{padding:0 16px 104px;max-width:1080px;margin:0 auto;display:grid;gap:16px;align-content:start}
+nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,auto);background:var(--card);border-top:1px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom));z-index:2}
+nav button{display:grid;justify-items:center;gap:2px;padding:6px 2px;font-size:13px;letter-spacing:-.01em;color:var(--soft);border-radius:12px}
+nav button[aria-current]{color:var(--main);background:var(--tint);font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;display:grid;gap:12px;align-content:start}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.wide{grid-column:1/-1}
+.num{font-size:40px;font-weight:650;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.num span{font-size:18px;font-weight:500;letter-spacing:0;margin-left:4px}
+.num.text{font-size:16px;letter-spacing:-.02em;line-height:1.25}
+
+/* início */
+.hero{position:relative;height:240px;border-radius:22px;overflow:hidden;background:linear-gradient(var(--sky),var(--sky2))}
+.hero svg{position:absolute;inset:0;width:100%;height:100%}
+.hero div{position:absolute;inset:18px 18px auto}
+.hero p{font-size:15px}
+.note{display:flex;gap:12px;align-items:flex-start;background:var(--hotbg);color:var(--ink);border-radius:16px;padding:14px 16px}
+.note svg{color:var(--hot)}
+.note>div{flex:1}
+.note button{background:var(--hot);color:var(--card);font-weight:650}
+@keyframes ride{from{offset-distance:4%}to{offset-distance:96%}}
+#chair{offset-path:path("M250 152Q400 206 550 182");offset-rotate:0deg;offset-distance:42%;animation:ride 9s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){#chair{animation:none}}
+
+/* listas */
+.rows{display:grid}
+.rows li{display:flex;flex-wrap:wrap;gap:2px 12px;justify-content:space-between;align-items:baseline;padding:11px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0;padding-top:0}.rows li:last-child{padding-bottom:0}
+.rows .epc{font:15px/1.4 ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.cut{display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:10px;align-items:center;font-variant-numeric:tabular-nums}
+.cut i{display:block;height:14px;border-radius:7px;background:var(--main);min-width:6px}
+.cut.no i{background:none;border:2px solid var(--soft)}
+.cut b{font-weight:500;text-align:right;font-size:14px}
+.cut.no{color:var(--soft)}
+.gap dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+.gap dt{font-size:13px;color:var(--soft)}
+.gap strong{width:100%}
+.live{color:var(--hot)}
+
+/* formulários */
+form{display:grid;gap:18px}
+.fields{display:grid;gap:16px}
+label{display:grid;gap:6px;font-weight:550}
+label small{font-weight:400}
+input{width:100%;min-height:48px;border:1px solid var(--soft);border-radius:12px;background:var(--bg);padding:0 14px;font-size:16px}
+.unit{position:relative}.unit input{padding-right:56px}.unit span{position:absolute;right:14px;top:12px;color:var(--soft)}
+.pass{position:relative}.pass input{padding-right:96px}.pass button{position:absolute;right:2px;top:2px;color:var(--main);font-size:14px;font-weight:600}
+.err input{border:2px solid var(--bad)}.err small{color:var(--bad);font-weight:600}
+.go{background:var(--main);color:var(--on);font-weight:650;min-height:50px;width:100%}
+.line{border:1.5px solid var(--main);color:var(--main);font-weight:650}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:3}
+dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:24px;width:min(400px,calc(100% - 32px))}
+dialog::backdrop{background:#04100bb3}
+dialog div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+dialog p{margin-top:8px;color:var(--soft)}
+
+/* entrar */
+#login{display:grid;max-width:440px;margin:auto;padding:16px 16px 40px;gap:20px}
+#login .hero{height:230px}
+
+@media(min-width:900px){
+ #app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+ #top{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:24px 16px 0;position:absolute;width:232px}
+ #out{position:fixed;left:16px;bottom:20px}
+ nav{position:sticky;top:0;height:100vh;width:232px;border:0;border-right:1px solid var(--line);grid-template-columns:1fr;align-content:start;gap:4px;padding:88px 12px 0;z-index:0}
+ #top{z-index:1}
+ nav button{display:flex;align-items:center;gap:12px;font-size:16px;padding:0 14px;min-height:48px}
+ main{width:100%;padding:28px 32px 48px;gap:20px}
+ .grid{gap:20px}
+ .hero{height:320px}.hero div{inset:26px 28px auto}h1{font-size:38px}
+ .fields{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .go{width:auto;justify-self:start;padding:0 28px}
+ #login{padding-top:48px}#login .go{width:100%}
+ #toast{bottom:28px}
+}
+@media(min-width:1100px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.half{grid-column:span 2}.num.text{font-size:19px}}
+@media(max-width:339px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div id="demo"><span>Protótipo com dados de exemplo</span><button id="d-board">Ver a chegada</button><button id="d-net">Simular sem internet</button><button id="d-link">Simular placa fora do ar</button></div>
+<div id="login" hidden></div>
+<div id="app">
+  <header id="top"><div class="brand"><svg class="i" viewBox="0 0 24 24"><path d="M2 5l20 5M11 7.500v4M7 12h8l-1.500 6h-5z"/></svg><span id="name"></span></div><button id="out"><svg class="i" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>Sair</button></header>
+  <nav id="nav" aria-label="Seções"></nav>
+  <main id="view"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask"><h2>Reiniciar a placa?</h2><p>A contagem para por alguns segundos. Uma viagem em andamento é perdida; as que estão na fila ficam guardadas.</p><div><button class="line" id="no">Cancelar</button><button class="go" id="yes">Reiniciar</button></div></dialog>
+<script>
+{
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const icon=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ALERT=icon('M12 3l10 18H2zM12 10v5M12 18v.2');
+const TABS=[['inicio','Início','M3 11l9-7 9 7v9h-6v-6H9v6H3z'],['medicoes','Medições','M3 17l5-6 4 4 5-8 4 5M3 21h18'],['configuracoes','Configurações','M4 7h9M19 7h1M4 17h1M11 17h9M16 4v6M8 14v6'],['historico','Histórico','M12 7v5l3 2M3 12a9 9 0 1 0 3-6.700M3 4v4h4']];
+const scene=`<svg viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<circle cx="520" cy="92" r="30" fill="var(--sun)"/>
+<path d="M0 206Q110 130 230 196T470 178T800 190V300H0z" fill="var(--far)"/>
+<path d="M0 226Q90 172 200 206Q300 258 420 250T620 222Q710 190 800 214V300H0z" fill="var(--mid)"/>
+<path d="M0 262Q140 226 260 268T540 276T800 252V300H0z" fill="var(--near)"/>
+<path d="M236 222V142M264 226V142M230 142h40M236 180l28 24M264 180l-28 24M536 242V172M564 242V172M530 172h40M536 200l28 22M564 200l-28 22" stroke="var(--cable)" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M250 152Q400 206 550 182" stroke="var(--cable)" stroke-width="2.500" fill="none"/>
+<g id="chair"><path d="M0 0V16M-18 34L0 16L18 34" stroke="var(--cable)" stroke-width="2.500" fill="none"/><path d="M-20 34h40v7h-40z" fill="var(--cable)"/><path d="M-17 24a7 7 0 0 1 14 0zM3 24a7 7 0 0 1 14 0z" fill="#f26a1b"/><path d="M-15 25h10v10h-10zM5 25h10v10H5z" fill="var(--sky2)"/></g></svg>`;
+
+const FIELDS=[
+ ['Contagem',[['device_id','Nome da placa','De 1 a 24 letras minúsculas, números ou hífen','',/^[a-z0-9-]{1,24}$/],['network_id','Código do par de placas','De 1 a 65535, igual na partida e na chegada','',[1,65535]],['trip_timeout_ms','Tempo máximo da viagem','De 5000 a 600000 ms','ms',[5000,600000]],['group_window_ms','Janela de agrupamento','Cortes nesse intervalo são o mesmo lançamento. De 500 a 10000 ms','ms',[500,10000]],['beam_debounce_ms','Menor corte que conta','De 5 a 500 ms','ms',[5,500]]]],
+ ['Leitor de capacetes',[['rfid_tx_power_dbm','Potência do leitor','De 15 a 26 dBm','dBm',[15,26]],['rfid_window_ms','Janela das tags','Tempo antes e depois do corte. De 500 a 5000 ms','ms',[500,5000]]]],
+ ['Acesso',[['portal_user','Usuário do portal','','',/^.{1,32}$/],['portal_password','Nova senha do portal','De 8 a 63 caracteres. Em branco, mantém a atual','pw'],['ap_password','Nova senha da rede própria','De 8 a 63 caracteres. Em branco, mantém a atual','pw']]]];
+
+let arrival=false,offline=false,dead=false,pending=false,tab='inicio',t=0;
+let cfg={ssid:'Tirolesa-Base',device_id:'partida-01',network_id:'1',trip_timeout_ms:'45000',group_window_ms:'3000',beam_debounce_ms:'50',rfid_tx_power_dbm:'26',rfid_window_ms:'2000',portal_user:'admin'};
+const cuts=[[412,1],[38,0],[365,1],[527,1],[21,0]], tags=[['E28011700000020F1A2B3C4D',4],['E28011700000020F1A2B3C91',6],['E28011700000020F1A2B4D07',312]];
+const gaps=[['19/12 09:12','19/12 09:31','19 min 4 s','sem Wi-Fi'],['18/12 15:40','18/12 15:52','12 min 10 s','sem resposta da API']];
+const events=[['trip stored','Viagem guardada'],['lora rx ARRIVED','Chegada avisou o corte'],['lora tx DEPART','Partida avisou a chegada'],['beam','Feixe cortado'],['trip stored','Viagem guardada'],['trip without tag','Viagem sem capacete lido'],['rfid: channels set','Leitor configurado'],['lora: begin ok','Rádio iniciado'],['wifi: ap on','Rede própria ligada'],['boot: reason=power on','Placa ligada']];
+const ago=s=>'há '+s+' s', dev=()=>arrival?'chegada-01':cfg.device_id;
+const card=(title,body,cls='')=>`<section class="card ${cls}"><h2>${title}</h2>${body}</section>`;
+const num=(v,u='')=>`<p class="num">${v}${u&&`<span>${u}</span>`}</p>`;
+const signal=(c='half')=>card('Sinal do rádio',num('-'+(87+t%3),'dBm')+`<small>Última mensagem ${ago(8+t*2)}</small>`,c);
+
+const views={
+inicio(){
+ const open=offline&&!arrival;
+ return `<section class="hero">${scene}<div><h1>${offline?'Sem conexão':'Conectada'}</h1><p>${offline?'Rede própria '+esc(dev())+'-setup':'Rede '+esc(cfg.ssid)}</p><p>${offline?'192.168.4.1':arrival?'192.168.0.43':'192.168.0.42'}${arrival?'':', 14:32'}</p></div></section>`+
+ (open?`<div class="note">${ALERT}<div><strong>Sem contato com a API</strong><br>Desde 14:26, sem Wi-Fi. As viagens ficam guardadas na placa.</div></div>`:'')+
+ `<div class="grid">`+(arrival?signal()+card('Último corte do feixe',num(412,'ms')+'<small>contou</small>','half'):
+ card('Na fila',num(offline?3:0)+`<small>${offline?'viagens aguardando envio':'tudo enviado'}</small>`)+card('Última viagem',num('31,4','s')+'<small>da saída à chegada</small>')+card('Com tag',num(42)+'<small>viagens desde que ligou</small>')+card('Sem tag',num(3)+'<small>viagens desde que ligou</small>')+card('Leitor de capacetes','<p class="num text">respondendo</p>','half')+signal())+'</div>'},
+medicoes(){
+ const max=Math.max(...cuts.map(c=>c[0]));
+ return `<h1>Medições</h1><div class="grid">`+(arrival?'':card('Última viagem',num('31,4','s'))+card('Leitor','<p class="num text">respondendo</p>'))+signal('wide half')+
+ card('Cortes do feixe',`<small>Do mais recente para o mais antigo. Menos de ${esc(cfg.beam_debounce_ms)} ms não conta.</small><div class="rows" style="gap:10px">`+cuts.map(([ms,ok])=>`<div class="cut ${ok?'':'no'}"><span>${ms} ms</span><i style="width:${ms/max*100}%"></i><b>${ok?'contou':'não contou'}</b></div>`).join('')+'</div>','wide half')+
+ (arrival?'':card('Tags lidas','<ul class="rows">'+tags.map(([e,s])=>`<li><span class="epc">${e}</span><small>${ago(s+t*2)}</small></li>`).join('')+'</ul>','wide half'))+'</div>'},
+configuracoes(){
+ const pass=(id,label,help)=>`<label for="${id}">${label}<span class="pass"><input id="${id}" name="${id}" type="password" autocomplete="off"><button type="button" data-show="${id}">Mostrar</button></span><small>${help}</small></label>`;
+ const field=([id,label,help,unit])=>unit==='pw'?pass(id,label,help):`<label for="${id}">${label}<span class="${unit?'unit':''}"><input id="${id}" name="${id}" value="${esc(id==='device_id'?dev():cfg[id])}" ${unit||id==='network_id'?'inputmode="numeric"':''} autocapitalize="off">${unit?`<span>${unit}</span>`:''}</span>${help?`<small data-help="${esc(help)}">${help}</small>`:''}</label>`;
+ return `<h1>Configurações</h1><div id="pend"></div><form class="card" id="f-wifi" novalidate><h2>Rede Wi-Fi do local</h2><div class="fields"><label for="ssid">Nome da rede<input id="ssid" name="ssid" value="${esc(cfg.ssid)}" autocapitalize="off"></label>${pass('wifi_password','Senha da rede','Em branco, mantém a atual')}</div><button class="go">Salvar e conectar</button></form>
+ <form id="f-par" novalidate>`+FIELDS.filter(g=>!(arrival&&g[0].startsWith('Leitor'))).map(([g,fs])=>`<section class="card"><h2>${g}</h2><div class="fields">${fs.map(field).join('')}</div></section>`).join('')+`<button class="go">Salvar ajustes</button></form>
+ <section class="card"><h2>Reiniciar</h2><p class="soft">Os ajustes salvos valem depois de reiniciar. A rede Wi-Fi conecta na hora.</p><button class="line" id="boot" style="justify-self:start">Reiniciar a placa</button></section>`},
+historico(){
+ const list=(offline?[['19/12 14:26','em andamento','6 min 12 s','sem Wi-Fi']]:[]).concat(gaps);
+ return `<h1>Histórico</h1><div class="grid">`+(arrival?'':card('Ausências',`<small>Períodos sem contato com a API</small><ul class="rows gap">`+list.map(g=>`<li><strong>${g[3]}</strong><dl><div><dt>Início</dt><dd>${g[0]}</dd></div><div><dt>Fim</dt><dd class="${g[1]==='em andamento'?'live':''}">${g[1]}</dd></div><div><dt>Duração</dt><dd>${g[2]}</dd></div></dl></li>`).join('')+'</ul>','wide half'))+
+ card('Eventos','<small>Os mais recentes, até 20</small><ul class="rows">'+events.filter(e=>!arrival||!/trip|rfid/.test(e[0])).map(e=>`<li><span>${e[1]}</span><small class="epc">${e[0]}</small></li>`).join('')+'</ul>','wide half')+'</div>'}
+};
+const banner=()=>dead?`<div class="note" role="alert">${ALERT}<div><strong>A placa não está respondendo</strong><br>Os dados abaixo são de antes. Tentando de novo.</div></div>`:'';
+function pend(){if($('pend'))$('pend').innerHTML=pending?`<div class="note">${ALERT}<div><strong>Falta reiniciar</strong><br>Os ajustes salvos ainda não estão em uso.</div><button type="button" data-boot>Reiniciar</button></div>`:''}
+function draw(){
+ $('name').textContent=dev();
+ $('nav').innerHTML=TABS.map(([id,n,d])=>`<button data-tab="${id}" ${tab===id?'aria-current="page"':''}>${icon(d)}${n}</button>`).join('');
+ $('view').innerHTML=banner()+views[tab]();pend();
+}
+let timer;function toast(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3500)}
+function go(id){tab=id;$('app').hidden=false;$('login').hidden=true;history.replaceState(null,'','#'+id);draw();scrollTo(0,0)}
+function leave(){$('app').hidden=true;$('login').hidden=false;history.replaceState(null,'','#entrar');
+ $('login').innerHTML=`<section class="hero">${scene}<div><h1>${esc(dev())}</h1><p>Portal da tirolesa</p></div></section><form class="card" id="f-in" novalidate><label for="user">Usuário<input id="user" value="admin" autocapitalize="off"></label><label for="pw" id="l-pw">Senha<span class="pass"><input id="pw" type="password" value="exemplo" autocomplete="off"><button type="button" data-show="pw">Mostrar</button></span><small id="e-pw"></small></label><button class="go">Entrar</button></form>`}
+function check(){let bad=null;for(const [g,fs] of FIELDS)for(const [id,,help,unit,rule] of fs){const e=$(id);if(!e)continue;const v=e.value;
+ const ok=unit==='pw'?!v||(v.length>=8&&v.length<=63):Array.isArray(rule)?/^\d+$/.test(v)&&+v>=rule[0]&&+v<=rule[1]:rule.test(v);
+ e.closest('label').classList.toggle('err',!ok);if(!ok&&!bad)bad=e}return bad}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tab)go(b.dataset.tab);
+ if(b.dataset.show){const i=$(b.dataset.show),on=i.type==='password';i.type=on?'text':'password';b.textContent=on?'Ocultar':'Mostrar'}
+ if(b.id==='out')leave();
+ if(b.id==='boot'||'boot' in b.dataset)$('ask').showModal();
+ if(b.id==='no')$('ask').close();
+ if(b.id==='yes'){$('ask').close();pending=false;pend();toast('Reiniciando a placa')}
+ if(b.id==='d-board'){arrival=!arrival;b.textContent=arrival?'Ver a partida':'Ver a chegada';go(tab)}
+ if(b.id==='d-net'){offline=!offline;b.textContent=offline?'Simular com internet':'Simular sem internet';go(tab)}
+ if(b.id==='d-link'){dead=!dead;b.textContent=dead?'Simular placa no ar':'Simular placa fora do ar';go(tab)}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
+ if(f==='f-in'){if($('pw').value)go('inicio');else{$('l-pw').classList.add('err');$('e-pw').textContent='Usuário ou senha incorretos'}}
+ if(f==='f-wifi'){cfg.ssid=$('ssid').value;toast('Rede salva. Conectando')}
+ if(f==='f-par'){const bad=check();if(bad){bad.focus();toast('Nada foi salvo. Confira o campo marcado')}else{pending=true;pend();toast('Ajustes salvos');scrollTo(0,0)}}});
+document.addEventListener('input',e=>{if(e.target.name in cfg&&!(arrival&&e.target.id==='device_id'))cfg[e.target.name]=e.target.value});
+setInterval(()=>{if(dead||$('app').hidden)return;t++;if(tab==='medicoes')$('view').innerHTML=views.medicoes()},2000);
+const route=()=>{const h=location.hash.slice(1);h==='entrar'?leave():go(views[h]?h:tab)};
+addEventListener('hashchange',route);
+const start=d=>{if(d&&d.cfg)cfg={...cfg,...d.cfg};route()}, hot=window.claude?.hot;
+hot?.snapshot?.(()=>({cfg}));
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
