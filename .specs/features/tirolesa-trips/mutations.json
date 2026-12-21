@@ -1,0 +1,23 @@
+[
+  {
+    "file": "firmware/departure-ta7670e/lib/core/tag_window.cpp",
+    "old": "if (nowMs - spans_[i].lastMs > 2 * windowMs_) continue;",
+    "new": "if (nowMs - spans_[i].lastMs > 2 * WINDOW_MS) continue;",
+    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_tag_window -f test_departure_machine",
+    "label": "prune keeps the default 4000 ms instead of 2 * RFID_WINDOW_MS"
+  },
+  {
+    "file": "firmware/departure-ta7670e/lib/core/beam_filter.cpp",
+    "old": "openingCounted_ = false;",
+    "new": "/* sem reiniciar */",
+    "proof": "pio test -d firmware/departure-ta7670e -e native -f test_beam_filter",
+    "label": "a new opening inherits contou from the previous one"
+  },
+  {
+    "file": "firmware/departure-ta7670e/src/main.cpp",
+    "old": "window = new TagWindow(*logger, config.rfidWindowMs);",
+    "new": "window = new TagWindow(*logger);",
+    "proof": "pio run -d firmware/departure-ta7670e -e t-a7670e",
+    "label": "firmware ignores the saved RFID_WINDOW_MS"
+  }
+]
